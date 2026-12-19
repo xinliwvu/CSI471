@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en" data-deck="mon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSI-471/571 image acquisition</title>
+<meta name="claude:search" content="Interactive lecture deck on image acquisition for an introductory computer vision course. The viewer steps through slides on sensors, sampling, quantization, Bayer colour filters, HDR, MRI k-space, CT and microscopy, and changes sliders in live simulations of each. A 16:9 slide deck with a red accent, drawn test images and predict-then-reveal questions. Also called a web deck, lecture slides or an interactive explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+:root{ /* palette and type shared with the course homepage; layout: a sideways track of 16:9 slides sized in em */
+  --bg:#fbfaf7;--panel:#ffffff;--soft:#f2f1ec;--ink:#15171c;--ink2:#4b505b;--ink3:#747a86;--rule:#e2e0d9;
+  --blue:#2347c9;--red:#c8283c;--green:#1f7a4d;--hero:#11141b;--heroink:#f3f4f7;--heroink2:#aab1bf;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--accent:var(--red);
+  --fd:Archivo,"Helvetica Neue",Arial,sans-serif;--fb:"Source Serif 4",Georgia,serif;--fm:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101216;--panel:#171a20;--soft:#1e222a;--ink:#eef0f4;--ink2:#b3b9c5;--ink3:#8b92a0;--rule:#2b303a;
+  --blue:#7f9bff;--red:#ff7b8a;--green:#5fd39a;--s1:#338ced;--s2:#e76624;--s3:#00a888;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101216;--panel:#171a20;--soft:#1e222a;--ink:#eef0f4;--ink2:#b3b9c5;--ink3:#8b92a0;--rule:#2b303a;
+  --blue:#7f9bff;--red:#ff7b8a;--green:#5fd39a;--s1:#338ced;--s2:#e76624;--s3:#00a888;color-scheme:dark}
+:root[data-deck="wed"]{--accent:var(--green)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ==========================================================================
+   DECK ENGINE STYLES. Shared by every CSI-471/571 web deck.
+   Layout idea: a sideways scroll-snap track of 16:9 slides. Each slide is sized
+   in em, and 1em = 1/64 of the slide width (--u), so a slide that fits at one
+   size fits at every size. Below 720px the slides reflow as scrolling pages.
+   ========================================================================== */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4,button,label,output,table,summary,.kick,.read,.note,.seg,.bar,.tag,.fig{font-family:var(--fd)}
+a{color:var(--blue);text-underline-offset:.15em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* track and slides */
+.track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;--u:min(1.5625vw,calc((100vh - 2.9rem)/36))}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
+.frame{width:calc(var(--u)*64);height:calc(var(--u)*36);font-size:var(--u);padding:1.5em 2.4em 1.1em;display:grid;grid-template-rows:auto minmax(0,1fr);gap:.7em}
+.frame>header{display:grid;gap:.15em}
+.kick{margin:0;font-size:.74em;font-weight:600;color:var(--ink3);display:flex;align-items:center;gap:.5em}
+.kick::before{content:"";width:.7em;height:.7em;border-radius:.14em;background:var(--accent)}
+h2{margin:0;font-size:1.95em;line-height:1.08;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+h3{margin:0 0 .3em;font-size:1.02em;font-weight:700}
+p{margin:0}
+
+/* slide bodies */
+.cols{display:grid;grid-template-columns:var(--c,1fr 1.25fr);gap:1.5em;align-items:center;min-height:0}
+.cols.top{align-items:start}
+.stack{display:grid;gap:.7em;align-content:center;min-height:0}
+.txt{display:grid;gap:.6em;font-size:1.06em;line-height:1.38;align-content:center}
+.txt ul,.txt ol{margin:0;padding-left:1.1em;display:grid;gap:.32em}
+.txt li::marker{color:var(--accent)}
+.txt small,.sm{font-size:.82em;color:var(--ink2)}
+.lede{font-size:1.25em;line-height:1.32;color:var(--ink2)}
+.big{font:700 1.5em/1.15 var(--fd);letter-spacing:-.01em;text-wrap:balance}
+.fx{font-family:var(--fb);font-style:italic;font-size:1.3em;text-align:center;padding:.3em 0}
+.fx b{font-style:normal;font-weight:600}
+.note{font-size:.66em;color:var(--ink3);line-height:1.35}
+.note a{color:inherit}
+.tag{display:inline-block;padding:.1em .5em;border-radius:.25em;font-size:.72em;font-weight:600;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+
+/* live panels */
+.demo{background:var(--panel);border:1px solid var(--rule);border-radius:.5em;padding:.75em;display:grid;gap:.55em;justify-items:center;align-content:center}
+.demo canvas,.demo svg{display:block;max-width:100%;height:auto;border-radius:.2em}
+canvas.px{image-rendering:pixelated}
+.row{display:flex;gap:.6em;align-items:flex-start;justify-content:center}
+.fig{display:grid;gap:.25em;justify-items:center;font-size:.72em;font-weight:600;color:var(--ink2);text-align:center}
+.ctls{display:flex;flex-wrap:wrap;gap:.45em 1.1em;align-items:center;justify-content:center;width:100%}
+.ctl{display:flex;align-items:center;gap:.5em;font-size:.76em;font-weight:600;color:var(--ink2)}
+.ctl input[type=range]{width:9em;accent-color:var(--accent);touch-action:pan-y}
+.ctl input[type=checkbox]{accent-color:var(--accent);width:1.1em;height:1.1em}
+.ctl output{min-width:3.4em;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:.4em;overflow:hidden;font-size:.76em}
+.seg button{border:0;background:transparent;color:var(--ink2);padding:.38em .75em;font-weight:600;font-size:1em;cursor:pointer;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.btn{font-size:.76em;font-weight:700;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:.4em;padding:.38em .8em;cursor:pointer}
+.btn:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.read{display:flex;flex-wrap:wrap;gap:.3em 1.1em;justify-content:center;font-size:.78em;color:var(--ink2);font-variant-numeric:tabular-nums}
+.read b{color:var(--ink);font-weight:700}
+
+/* predict, reveal, quick checks */
+.ask{border-left:.22em solid var(--accent);padding:.1em 0 .1em .8em;display:grid;gap:.3em}
+.ask>b{font:700 .72em var(--fd);color:var(--accent)}
+details.ans{font-size:.95em}
+details.ans summary{cursor:pointer;font-weight:700;font-size:.8em;color:var(--accent);width:max-content;padding:.15em 0}
+details.ans>*:not(summary){margin-top:.3em;color:var(--ink2)}
+.qc{background:var(--panel);border:1px solid var(--rule);border-radius:.5em;padding:.9em 1em;display:grid;gap:.6em;align-content:start}
+.qc .q{font:600 1.05em/1.3 var(--fd)}
+.qc .opts{display:grid;gap:.4em}
+.qc .opts button{font:500 .9em/1.3 var(--fd);text-align:left;padding:.5em .7em;border:1px solid var(--rule);border-radius:.4em;background:var(--bg);color:var(--ink);cursor:pointer}
+.qc .opts button:hover{border-color:var(--accent)}
+.qc .opts button.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
+.qc .opts button.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.qc .opts button.ok::after{content:"  \2713  correct";font-weight:700;color:var(--green)}
+.qc .opts button.no::after{content:"  \2717";font-weight:700;color:var(--red)}
+.qc .why{font-size:.9em;line-height:1.35;color:var(--ink2)}
+
+/* cards, tables, code */
+.cards{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:.8em;align-content:center}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:.5em;padding:.8em .9em;display:grid;gap:.35em;align-content:start}
+.card p{font-size:.9em;line-height:1.35;color:var(--ink2)}
+.card.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.card.off{opacity:.38}
+.cards.lg .card{padding:1em 1.1em;gap:.5em}
+.cards.lg .card h3{font-size:1.15em}
+.cards.lg .card p{font-size:1em;line-height:1.4}
+table.t{border-collapse:collapse;font-size:.82em;width:100%}
+table.t th,table.t td{padding:.32em .6em;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+table.t th{font-weight:600;color:var(--ink3);font-size:.9em}
+table.t td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.py{position:relative;background:var(--soft);border:1px solid var(--rule);border-radius:.4em;width:100%;overflow:hidden}
+.py pre{margin:0;padding:.65em .8em;font:400 .68em/1.45 var(--fm);overflow-x:auto;color:var(--ink);white-space:pre;tab-size:4}
+.py .cm{color:var(--ink3)}
+.py button{position:absolute;top:.35em;right:.35em;font:600 .6em var(--fd);border:1px solid var(--rule);background:var(--panel);color:var(--ink2);border-radius:.3em;padding:.2em .5em;cursor:pointer}
+kbd{font:600 .82em var(--fm);border:1px solid var(--rule);border-bottom-width:2px;border-radius:.25em;padding:0 .35em;background:var(--panel)}
+
+/* title slides use the homepage's dark header */
+.slide.hero{background:var(--hero);color:var(--heroink)}
+.slide.hero .kick,.slide.hero .lede,.slide.hero .note{color:var(--heroink2)}
+.slide.hero .frame{grid-template-rows:minmax(0,1fr)}
+h1{margin:0;font-size:3.5em;line-height:1;font-weight:800;letter-spacing:-.025em}
+.slide.hero .demo{background:transparent;border-color:#2c323e}
+.slide.hero kbd{background:#1c212b;border-color:#3a4150;color:var(--heroink)}
+
+/* bottom bar */
+.bar{display:flex;align-items:center;gap:.5rem;padding:.3rem .7rem;border-top:1px solid var(--rule);background:var(--panel);font-size:.8rem;font-weight:500;color:var(--ink2);min-height:2.6rem}
+.bar a{color:var(--ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.bar a:hover{text-decoration:underline}
+.bar .where{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .where b{color:var(--ink);font-weight:600}
+.bar button{font:600 .8rem var(--fd);border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:.35rem;height:1.9rem;min-width:1.9rem;padding:0 .5rem;cursor:pointer;display:grid;place-items:center}
+.bar button:hover{border-color:var(--accent)}
+.bar .count{font-variant-numeric:tabular-nums;min-width:3.6rem;text-align:center;color:var(--ink)}
+.prog{position:fixed;left:0;top:0;height:3px;background:var(--accent);width:0;z-index:5;transition:width .25s}
+dialog.toc{border:1px solid var(--rule);border-radius:.6rem;background:var(--panel);color:var(--ink);padding:1rem 1.2rem;width:min(60rem,94vw);max-height:88vh;font-family:var(--fd)}
+dialog.toc::backdrop{background:rgba(10,12,16,.55)}
+dialog.toc h3{font-size:1rem;margin:0 0 .6rem;display:flex;justify-content:space-between;align-items:center}
+dialog.toc ol{list-style:none;margin:0;padding:0;columns:3 15rem;column-gap:1.4rem;font-size:.86rem}
+dialog.toc li.sec{font-weight:700;color:var(--accent);margin:.7rem 0 .2rem;break-after:avoid;font-size:.78rem}
+dialog.toc li.sec:first-child{margin-top:0}
+dialog.toc li button{all:unset;cursor:pointer;display:flex;gap:.5rem;padding:.16rem .3rem;border-radius:.25rem;width:100%;box-sizing:border-box}
+dialog.toc li button:hover,dialog.toc li button[aria-current=true]{background:var(--soft)}
+dialog.toc li button span{color:var(--ink3);font-variant-numeric:tabular-nums;min-width:1.4rem;text-align:right}
+dialog.toc .x{all:unset;cursor:pointer;font-weight:600;color:var(--ink2);font-size:.85rem;padding:.1rem .4rem;border:1px solid var(--rule);border-radius:.3rem}
+
+/* reflow mode: phones and narrow windows */
+[data-mode=flow] .frame{width:100%;height:100%;font-size:16px;padding:18px 16px 26px;overflow-y:auto;grid-template-rows:auto auto;align-content:start;gap:14px}
+[data-mode=flow] .slide{place-items:stretch}
+[data-mode=flow] h2{font-size:1.5em}
+[data-mode=flow] h1{font-size:2.4em}
+[data-mode=flow] .cols,[data-mode=flow] .cards{grid-template-columns:1fr}
+[data-mode=flow] .row{flex-wrap:wrap}
+[data-mode=flow] table.t{display:block;overflow-x:auto}
+[data-mode=flow] .slide.hero .frame{grid-template-rows:auto}
+[data-mode=flow] .txt{font-size:1em}
+[data-mode=flow] .bar .where{visibility:hidden}
+
+@media print{
+  body{display:block;overflow:visible;height:auto}
+  .track{display:block;overflow:visible;--u:15px}
+  .slide{break-inside:avoid;border-bottom:1px solid #ccc}
+  .bar,.prog{display:none}
+}
+</style>
+<div class="prog" id="prog"></div>
+<main class="track" id="track">
+<!-- ====================== OPENING ====================== -->
+<section class="slide hero" id="title" data-t="Image acquisition">
+ <div class="frame"><div class="cols" style="--c:1.05fr 1fr">
+  <div class="stack" style="gap:1em">
+   <p class="kick">CSI-471/571 Introduction to Computer Vision · Week 2 · Monday</p>
+   <h1>Image acquisition</h1>
+   <p class="lede">How photons become numbers. Seven design challenges and three trade-offs behind every camera, scanner and MRI machine.</p>
+   <p class="note" style="font-size:.8em">Move with <kbd>←</kbd> <kbd>→</kbd>, a clicker or a swipe. <kbd>O</kbd> lists the slides. Panels with controls are live: predict first, then drag, slide and check.</p>
+  </div>
+  <div class="demo">
+   <canvas id="ti-cv" width="480" height="360" style="width:27em" aria-label="The course test scene. Inside the movable lens it is shown as the raw colour mosaic a sensor records."></canvas>
+   <p class="note" style="font-size:.74em">Move the lens. Inside it is what the sensor stores: one colour per pixel.</p>
+  </div>
+ </div></div>
+</section>
+
+<section class="slide" id="map" data-t="Seven challenges, three trade-offs">
+ <div class="frame">
+  <header><p class="kick">Today</p><h2>Seven design challenges, three trade-offs</h2></header>
+  <div class="cols top" style="--c:1.25fr 1fr">
+   <div class="txt">
+    <p>Every imaging system answers the same question: how do I turn the light I can catch into the picture I want? Today's seven answers:</p>
+    <ol>
+     <li><a href="#colour">Colour from a single sensor</a> (Bayer filter)</li>
+     <li><a href="#feedback">Seeing the shot before you take it</a> (SLR, mirrorless)</li>
+     <li><a href="#hdr-problem">Scenes brighter and darker than the sensor</a> (HDR)</li>
+     <li><a href="#periscope">A long lens in a thin phone</a> (periscope, computational photography)</li>
+     <li><a href="#fast-mri">A faster MRI scan</a> (k-space undersampling)</li>
+     <li><a href="#storm">Beating the diffraction limit</a> (super-resolution microscopy)</li>
+     <li><a href="#motion-aids">Letting motion do the work</a> (scanners, CT, radar)</li>
+    </ol>
+   </div>
+   <div class="stack">
+    <div class="card"><h3>Hardware ↔ software</h3><p>Build a simpler sensor and compute what it did not measure.</p></div>
+    <div class="card"><h3>Space ↔ time</h3><p>Spend more shots or a longer scan to gain resolution or range, or the reverse.</p></div>
+    <div class="card"><h3>Mechanical ↔ electrical</h3><p>Move a part, or replace the motion with electronics.</p></div>
+    <p class="sm">Each week follows the same recipe: a concrete problem, a model-based method, then the learning-based version, with a Python notebook to run and break.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ====================== FROM LIGHT TO NUMBERS ====================== -->
+<section class="slide" id="spectrum" data-sec="From light to numbers" data-t="The electromagnetic spectrum">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>Light is a narrow slice of what we can image</h2></header>
+  <div class="stack">
+   <div class="demo">
+    <canvas id="sp-cv" width="1500" height="250" style="width:56em" aria-label="The electromagnetic spectrum on a logarithmic wavelength axis, from gamma rays to radio waves. Click to choose a wavelength."></canvas>
+    <div class="ctls">
+     <label class="ctl" for="sp-l">Wavelength <input type="range" id="sp-l" min="-12" max="3" step="0.01" value="-6.26" style="width:26em"><output for="sp-l" data-own="1" id="sp-wl"></output></label>
+     <div class="read"><span>Frequency <b id="sp-f"></b></span><span>Photon energy <b id="sp-e"></b></span></div>
+    </div>
+   </div>
+   <div class="cols top" style="--c:1fr 1.5fr">
+    <div class="ask"><b>Predict first</b><p>An MRI scanner and a PET scanner both look inside the body. Which uses photons about two trillion times more energetic?</p>
+     <details class="ans"><summary>Reveal</summary><p>PET. It detects 511 keV gamma rays. MRI listens to radio waves near 64 MHz, about 0.26 µeV per photon, which is why MRI does not ionize tissue.</p></details></div>
+    <div class="card"><h3 id="sp-band"></h3><p id="sp-use"></p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="formation" data-sec="From light to numbers" data-t="Image formation model">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>What a sensor measures: illumination times reflectance, plus noise</h2></header>
+  <div class="cols" style="--c:1fr 1.7fr">
+   <div class="txt">
+    <p class="fx">f(x, y) = i(x, y) · r(x, y) + n(x, y)</p>
+    <ul>
+     <li><b>i</b>, illumination: the light that arrives (any positive value)</li>
+     <li><b>r</b>, reflectance: the fraction sent back (between 0 and 1)</li>
+     <li><b>n</b>, noise: photon arrival is random, and electronics add their own.</li>
+    </ul>
+    <p>The camera records only <b>f</b>. One number per pixel cannot say how much came from the light and how much from the paint.</p>
+    <p class="sm">Wednesday: your visual system splits f back into i and r all day long, and is sometimes fooled.</p>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:center">
+     <div class="fig"><canvas id="fo-r" width="200" height="150" style="width:11.2em"></canvas>r: reflectance</div>
+     <div class="big">×</div>
+     <div class="fig"><canvas id="fo-i" width="200" height="150" style="width:11.2em" aria-label="Illumination. Drag to move the light."></canvas>i: illumination (drag the light)</div>
+     <div class="big">=</div>
+    </div>
+    <div class="fig"><canvas id="fo-f" width="200" height="150" style="width:17em"></canvas>f: the recorded image</div>
+    <div class="ctls">
+     <label class="ctl" for="fo-amb">Ambient light <input type="range" id="fo-amb" min="0" max="1" step="0.01" value="0.12"><output for="fo-amb"></output></label>
+     <label class="ctl" for="fo-noise">Noise <input type="range" id="fo-noise" min="0" max="0.3" step="0.005" value="0.03"><output for="fo-noise"></output></label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="sensor" data-sec="From light to numbers" data-t="CCD and CMOS sensors">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>Two ways to read a sensor: move the charge, or address the pixel</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <p>Each photosite turns photons into electrons and stores them in a well, like a rain gauge collecting photon rain.</p>
+    <ul>
+     <li><b>CCD</b> (charge-coupled device): charge packets are shifted, row by row, to one amplifier. Very uniform, but slow and power hungry.</li>
+     <li><b>CMOS</b>: every pixel has its own amplifier and is read by row and column address. Fast, cheap and low power, so it now sits in nearly every camera. Rows are usually read one after another (rolling shutter).</li>
+    </ul>
+    <p class="sm">Half of the 2009 Nobel Prize in Physics went to Willard Boyle and George Smith for inventing the CCD.</p>
+   </div>
+   <div class="demo">
+    <canvas id="se-cv" width="720" height="400" style="width:31em" aria-label="A six by six sensor being read out"></canvas>
+    <div class="ctls">
+     <div class="seg" id="se-mode"><button data-v="ccd">CCD</button><button data-v="cmos">CMOS</button></div>
+     <button class="btn" id="se-go">Read out</button>
+     <div class="read"><span>Pixels read <b id="se-n">0 / 36</b></span><span>Charge transfers <b id="se-t">0</b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="photons" data-sec="From light to numbers" data-t="Photon rain and noise">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>Photons arrive like raindrops, so every exposure is noisy</h2></header>
+  <div class="cols" style="--c:1fr 1.25fr">
+   <div class="txt">
+    <p>A pixel that expects N photons actually collects N give or take √N (Poisson statistics). The signal-to-noise ratio is therefore</p>
+    <p class="fx">SNR = N / √N = √N</p>
+    <p>More light, a bigger pixel or a longer exposure all raise N. Turning up the gain (ISO) does not: it amplifies signal and noise alike.</p>
+    <div class="ask"><b>Predict first</b><p>You halve the exposure time. By what factor does the SNR fall?</p>
+     <details class="ans"><summary>Reveal</summary><p>By √2 ≈ 1.41, or 3 dB. To double the SNR you need four times the light.</p></details></div>
+   </div>
+   <div class="demo">
+    <canvas id="ph-cv" class="px" width="120" height="90" style="width:27em" aria-label="The test scene recorded with the chosen number of photons per pixel"></canvas>
+    <div class="ctls">
+     <label class="ctl" for="ph-n">Photons at a white pixel <input type="range" id="ph-n" min="0" max="4" step="0.02" value="1.3" style="width:12em"><output for="ph-n" data-own="1" id="ph-no"></output></label>
+     <div class="read"><span>SNR at white <b id="ph-snr"></b></span><span>SNR at mid-grey <b id="ph-mid"></b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="sampling" data-sec="From light to numbers" data-t="Sampling">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>Sampling: how many pixels are enough?</h2></header>
+  <div class="cols" style="--c:1fr 1.3fr">
+   <div class="txt">
+    <p>The sensor measures the scene only on a grid. Detail finer than the grid is not just lost: it comes back as a false, coarser pattern. That is <b>aliasing</b>.</p>
+    <p>To keep a stripe pattern you need more than <b>two samples per cycle</b> (the Nyquist rate).</p>
+    <div class="ask"><b>Predict first</b><p>The fence has 64 slats across the picture. What is the smallest number of samples per row that still shows them?</p>
+     <details class="ans"><summary>Reveal</summary><p>More than 128. At 64 samples per row the fence turns into a flat band or wide false stripes. Try the zone plate too: its rings get finer outwards, so new false rings appear wherever the grid is too coarse.</p></details></div>
+    <p class="sm">Averaging the light over each pixel before sampling (what a real pixel and lens do) trades aliasing for blur.</p>
+   </div>
+   <div class="demo">
+    <canvas id="sa-cv" class="px" width="512" height="384" style="width:28em" aria-label="The scene sampled on the chosen grid"></canvas>
+    <div class="ctls">
+     <label class="ctl" for="sa-n">Samples per row <input type="range" id="sa-n" min="0" max="7" step="1" value="1"><output for="sa-n" data-own="1" id="sa-out"></output></label>
+     <label class="ctl" for="sa-aa"><input type="checkbox" id="sa-aa">Average over each pixel</label>
+     <div class="seg" id="sa-src"><button data-v="scene">Scene</button><button data-v="zone">Zone plate</button></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="quantization" data-sec="From light to numbers" data-t="Quantization">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>Quantization: how many grey levels are enough?</h2></header>
+  <div class="cols" style="--c:1fr 1.5fr">
+   <div class="txt">
+    <p>Each sample is rounded to one of 2<sup>k</sup> levels. With too few bits, smooth areas such as the sky break into bands: <b>false contours</b>.</p>
+    <p>Storage for an M × N image with k bits per pixel is M · N · k bits.</p>
+    <div class="ask"><b>Predict first</b><p>At 3 bits the sky shows bands. Tick "add noise before rounding". Will the picture look better or worse?</p>
+     <details class="ans"><summary>Reveal</summary><p>Better. Noise (dither) breaks the bands into fine grain that the eye averages out. The error is just as large, but it no longer forms edges. Why edges matter so much is Wednesday's topic.</p></details></div>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:center">
+     <canvas id="qu-cv" width="256" height="192" style="width:17.5em" aria-label="The scene quantized to the chosen number of bits. Click to choose the row plotted on the right."></canvas>
+     <canvas id="qu-plot" width="700" height="520" style="width:17.5em" aria-label="Intensity along the chosen row before and after quantization"></canvas>
+    </div>
+    <div class="ctls">
+     <label class="ctl" for="qu-b">Bits per pixel <input type="range" id="qu-b" min="1" max="8" step="1" value="3"><output for="qu-b"></output></label>
+     <label class="ctl" for="qu-d"><input type="checkbox" id="qu-d">Add noise before rounding</label>
+     <div class="read"><span>Levels <b id="qu-lv"></b></span><span>256 × 192 image <b id="qu-kb"></b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="arrays" data-sec="From light to numbers" data-t="Images are arrays">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>After sampling and quantization, an image is an array of numbers</h2></header>
+  <div class="cols" style="--c:1fr 1.15fr">
+   <div class="demo">
+    <canvas id="ar-cv" width="384" height="288" style="width:22em" aria-label="A 64 by 48 pixel image. Point at a pixel to read its values."></canvas>
+    <div class="read"><span>Point at a pixel. <b id="ar-rd"></b></span></div>
+   </div>
+   <div class="stack">
+    <div class="fig" style="font-size:.8em">Green channel, 7 × 7 neighbourhood of the chosen pixel
+     <table class="t" id="ar-tb" style="font-size:.95em;width:auto"></table></div>
+    <div class="py"><pre>import numpy as np
+from PIL import Image
+
+img = np.array(Image.open('scene.png'))
+print(img.shape, img.dtype)     # (48, 64, 3) uint8
+print(img[20, 31])              # row 20, column 31: [R G B]
+patch = img[17:24, 28:35, 1]    # 7 x 7 block, green channel
+print(img.nbytes)               # 48 * 64 * 3 = 9216 bytes</pre></div>
+    <p class="sm">Coming from MATLAB: indices start at 0, <code>img[row, column]</code> counts rows from the top, and a slice excludes its end.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="check1" data-sec="From light to numbers" data-t="Quick check 1">
+ <div class="frame">
+  <header><p class="kick">From light to numbers</p><h2>Quick check</h2></header>
+  <div class="cols top" style="--c:1fr 1fr">
+   <div class="qc" data-a="1"><p class="q">An 8-bit greyscale image is 1024 × 768 pixels. How much memory do its raw pixels need?</p>
+    <div class="opts"><button>96 KB</button><button>768 KB</button><button>2.3 MB</button><button>6.1 MB</button></div>
+    <p class="why" hidden>1024 × 768 × 8 bits = 786,432 bytes = 768 KB. In colour, with three channels, it would be 2.3 MB.</p></div>
+   <div class="qc" data-a="2"><p class="q">A camera in a dark room produces a grainy photo. Which change improves the signal-to-noise ratio of what the sensor collects?</p>
+    <div class="opts"><button>Raise the ISO</button><button>Use more megapixels on the same sensor size</button><button>Expose four times longer</button><button>Save as PNG instead of JPEG</button></div>
+    <p class="why" hidden>Four times the exposure collects four times the photons and doubles the SNR. ISO only amplifies. Smaller pixels each collect fewer photons.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- ====================== COLOUR AND CAMERAS ====================== -->
+<section class="slide" id="colour" data-sec="Colour and cameras" data-t="Challenge 1: colour">
+ <div class="frame">
+  <header><p class="kick">Challenge 1 · hardware ↔ software</p><h2>How do you record colour with one sensor?</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <p>A photosite counts photons; it cannot tell their colour. The exact fix is a prism and three sensors: bulky, and many times the price.</p>
+    <p>Bryce Bayer's answer at Kodak (US patent 3,971,065, 1976): put a tiny red, green or blue filter over each photosite.</p>
+    <ul>
+     <li>Half the sites are green, because the eye gets most of its sense of brightness and detail from green.</li>
+     <li>A quarter are red and a quarter blue.</li>
+    </ul>
+    <p>So the sensor stores <b>one number per pixel</b>. Two thirds of the colour picture is never measured.</p>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:center">
+     <canvas id="co-cv" class="px" width="160" height="120" style="width:20em" aria-label="The scene as recorded through the colour filter array. Point to choose the magnified region."></canvas>
+     <canvas id="co-zoom" width="352" height="264" style="width:15em" aria-label="Magnified view of the chosen region"></canvas>
+    </div>
+    <div class="ctls">
+     <div class="seg" id="co-view" data-v="rawc"><button data-v="scene">Scene</button><button data-v="filters">Filters</button><button data-v="raw">Stored values</button><button data-v="rawc">Stored values, tinted</button></div>
+    </div>
+    <p class="note">The course notebook uses the GRBG phase of the Bayer pattern: green, red on even rows; blue, green on odd rows.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="demosaic" data-sec="Colour and cameras" data-t="Demosaicing">
+ <div class="frame">
+  <header><p class="kick">Challenge 1 · hardware ↔ software</p><h2>Demosaicing: software fills in the two missing colours</h2></header>
+  <div class="cols" style="--c:1fr 1.55fr">
+   <div class="txt">
+    <div class="ask"><b>Predict first</b><p>Two of every three numbers in the result are guesses. Where in this picture will the guesses be wrong?</p>
+     <details class="ans"><summary>Reveal</summary><p>At sharp edges and fine stripes: the fence, the ball, the lettering. Red, green and blue are sampled at different places, so their edges land in slightly different positions. You see zipper patterns and false colours.</p></details></div>
+    <table class="t">
+     <tr><th>Method</th><th>Idea</th><th>PSNR</th></tr>
+     <tr><td>Nearest</td><td>copy a neighbour</td><td class="n" id="de-p1"></td></tr>
+     <tr><td>Bilinear</td><td>average the neighbours</td><td class="n" id="de-p2"></td></tr>
+     <tr><td>Edge-aware</td><td>interpolate along edges, share detail between colours</td><td class="n" id="de-p3"></td></tr>
+    </table>
+    <p class="sm">You will write bilinear demosaicing in CA1 and a better one in the notebook.</p>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:center">
+     <canvas id="de-cv" width="384" height="288" style="width:19em" aria-label="Demosaiced image. Point to choose the magnified region."></canvas>
+     <canvas id="de-zoom" class="px" width="64" height="48" style="width:15em" aria-label="Magnified view"></canvas>
+    </div>
+    <div class="ctls">
+     <div class="seg" id="de-m" data-v="bil"><button data-v="orig">Original</button><button data-v="near">Nearest</button><button data-v="bil">Bilinear</button><button data-v="edge">Edge-aware</button><button data-v="err">Bilinear error × 4</button></div>
+    </div>
+    <div class="py"><pre>z = np.zeros((M, N), np.uint8)       # what a GRBG sensor stores
+z[0::2, 0::2] = x[0::2, 0::2, 1]     # G
+z[1::2, 1::2] = x[1::2, 1::2, 1]     # G
+z[0::2, 1::2] = x[0::2, 1::2, 0]     # R
+z[1::2, 0::2] = x[1::2, 0::2, 2]     # B
+# OpenCV's Bayer code names mislead: test them, as the notebook does
+rgb = cv2.demosaicing(z, cv2.COLOR_BayerGB2RGB)</pre></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="retina-vs-bayer" data-sec="Colour and cameras" data-t="Biological and artificial sensors">
+ <div class="frame">
+  <header><p class="kick">Challenge 1 · discussion</p><h2>Engineers' invention or nature's evolution: who wins?</h2></header>
+  <div class="cols" style="--c:1.5fr 1fr">
+   <div class="demo">
+    <div class="row">
+     <div class="fig"><canvas id="re-bayer" width="320" height="320" style="width:15em"></canvas>Bayer filter: a regular grid, 25% R, 50% G, 25% B</div>
+     <div class="fig"><canvas id="re-cone" width="320" height="320" style="width:15em"></canvas><span id="re-cap"></span></div>
+    </div>
+    <div class="ctls"><label class="ctl" for="re-lm">L cones for every M cone <input type="range" id="re-lm" min="1" max="16" step="0.5" value="2"><output for="re-lm"></output></label></div>
+    <p class="note">Simulated mosaic. Among men with normal colour vision the measured L:M ratio runs from 1.1:1 to 16.5:1 (Hofer et al., J. Neuroscience, 2005). S cones are a few percent and are missing from the very centre of the fovea.</p>
+   </div>
+   <div class="txt">
+    <p>Both sample colour with one detector per location. The differences are instructive:</p>
+    <ul>
+     <li>A regular grid aliases into regular false patterns (moiré). An irregular mosaic turns the same error into noise.</li>
+     <li>The retina has few blue-sensitive cones; a Bayer sensor has few red and blue sites. Both spend most samples on brightness detail.</li>
+     <li>People see normally with wildly different cone ratios. The brain's "demosaicing" adapts to the eye it is given.</li>
+    </ul>
+    <p class="sm">Some cameras copy the idea: a less regular filter layout needs no blur filter in front of the sensor.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="feedback" data-sec="Colour and cameras" data-t="Challenge 2: feedback">
+ <div class="frame">
+  <header><p class="kick">Challenge 2 · mechanical ↔ electrical</p><h2>How do I know the photo will be good before I take it?</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <p>Feedback is what matters: the photographer must see what the lens sees, and adjust focus and exposure.</p>
+    <ul>
+     <li><b>Single-lens reflex (SLR)</b>: a mirror sends the lens's own image up to the viewfinder. Press the shutter and the mirror swings away so the light reaches the sensor.</li>
+     <li><b>Mirrorless</b>: the sensor is always exposed and its live signal drives an electronic viewfinder or the rear screen.</li>
+    </ul>
+    <p>A moving mirror and a glass prism were replaced by a wire and a display. Smaller, quieter bodies; the viewfinder now shows the exposure you will get.</p>
+   </div>
+   <div class="demo">
+    <svg id="fb-svg" viewBox="0 0 640 330" style="width:33em" role="img" aria-label="Light path through the camera in the chosen mode"></svg>
+    <div class="ctls"><div class="seg" id="fb-mode"><button data-v="frame">SLR: framing</button><button data-v="expose">SLR: exposing</button><button data-v="ml">Mirrorless</button></div></div>
+    <p class="note" id="fb-cap"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="hdr-problem" data-sec="Colour and cameras" data-t="Challenge 3: extreme light">
+ <div class="frame">
+  <header><p class="kick">Challenge 3 · space ↔ time</p><h2>What if the scene is both brighter and darker than the sensor can hold?</h2></header>
+  <div class="cols" style="--c:1fr 1.4fr">
+   <div class="txt">
+    <p>Photography is working with light. A room with a sunlit window spans a far larger range of light than one exposure can record.</p>
+    <div class="ask"><b>Predict first</b><p>Slide the exposure. Is there one setting that shows the garden outside, the lamp and the dark corner all at once?</p>
+     <details class="ans"><summary>Reveal</summary><p>No. Expose for the window and the room is black. Expose for the room and the window is solid white. The histogram always piles up at one end or both.</p></details></div>
+    <p>Two ways of attack: ask how nature copes (the eye adapts, Wednesday), or trade time for range.</p>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:flex-end">
+     <canvas id="h1-cv" width="320" height="213" style="width:22em" aria-label="One exposure of the high dynamic range scene"></canvas>
+     <canvas id="h1-hist" width="420" height="330" style="width:12.5em" aria-label="Histogram of the recorded pixel values"></canvas>
+    </div>
+    <div class="ctls">
+     <label class="ctl" for="h1-ev">Exposure <input type="range" id="h1-ev" min="-11" max="5" step="0.25" value="-2" style="width:13em"><output for="h1-ev" data-own="1" id="h1-evo"></output></label>
+     <div class="read"><span>Crushed to black <b id="h1-lo"></b></span><span>Blown to white <b id="h1-hi"></b></span><span>Scene range <b id="h1-dr"></b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="hdr-merge" data-sec="Colour and cameras" data-t="HDR imaging and tone mapping">
+ <div class="frame">
+  <header><p class="kick">Challenge 3 · space ↔ time</p><h2>HDR: bracket the exposure, merge, then squeeze the range for display</h2></header>
+  <div class="cols" style="--c:1fr 1.5fr">
+   <div class="txt">
+    <ol>
+     <li><b>Bracket.</b> Shoot the same scene at several exposure times.</li>
+     <li><b>Merge.</b> At each pixel, average the exposures that are neither black nor white, each divided by its exposure time, trusting the longer ones more. The result is a radiance map with the full range.</li>
+     <li><b>Tone map.</b> Compress the map into what a screen can show. A global curve such as Reinhard's L / (1 + L) treats every pixel alike. A local operator compares each pixel with its surroundings, as the eye does.</li>
+    </ol>
+    <p class="sm">Even HDR screens show far less range than a sunlit scene, so tone mapping is still needed. The notebook recovers the camera's response curve too (Debevec and Malik, 1997).</p>
+   </div>
+   <div class="demo">
+    <div class="row" id="h2-row"></div>
+    <canvas id="h2-cv" width="320" height="213" style="width:23em" aria-label="The merged and tone-mapped result"></canvas>
+    <div class="ctls">
+     <div class="seg" id="h2-op" data-v="loc"><button data-v="lin">Linear</button><button data-v="rein">Global curve</button><button data-v="loc">Local</button><button data-v="src">Which shot was used</button></div>
+     <label class="ctl" for="h2-key">Brightness key <input type="range" id="h2-key" min="0.05" max="0.72" step="0.01" value="0.25"><output for="h2-key"></output></label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="periscope" data-sec="Colour and cameras" data-t="Challenge 4: a long lens in a thin phone">
+ <div class="frame">
+  <header><p class="kick">Challenge 4 · hardware ↔ software</p><h2>How do you fit a telephoto lens into an 8 mm phone?</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <p>The hard limits in photography are physical. A longer focal length gives a narrower view and more magnification, but the lens needs roughly that much room between its front and the sensor.</p>
+    <p><b>Attack:</b> make the lens longer and lay it sideways. A prism turns the light 90°, like a periscope, and the lens runs along the phone's body.</p>
+    <p class="sm">The other half of the answer is software: several small cameras whose pictures are fused into one zoom.</p>
+   </div>
+   <div class="demo">
+    <svg id="pe-svg" viewBox="0 0 640 330" style="width:33em" role="img" aria-label="Cross-section of a phone with a straight and a folded lens"></svg>
+    <div class="ctls">
+     <label class="ctl" for="pe-f">Equivalent focal length <input type="range" id="pe-f" min="24" max="240" step="1" value="120" style="width:12em"><output for="pe-f" data-unit=" mm"></output></label>
+     <div class="read"><span>Field of view <b id="pe-fov"></b></span><span>Real focal length <b id="pe-real"></b></span><span id="pe-fit"></span></div>
+    </div>
+    <p class="note">Illustrative numbers: a 4.8 mm wide sensor (1/3-inch type), lens length about equal to its focal length, 8 mm of usable depth.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="computational" data-sec="Colour and cameras" data-t="Computational photography">
+ <div class="frame">
+  <header><p class="kick">Challenge 4 · hardware ↔ software</p><h2>Computational photography: take several imperfect pictures, compute one good one</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <p>A lens focuses one distance sharply. Everything nearer or farther blurs, and more so with a wide aperture.</p>
+    <p><b>Focus stacking:</b> shoot at several focus distances, measure local sharpness in each shot, and build the result from the sharpest shot at each pixel.</p>
+    <p>The same pattern is everywhere in a phone:</p>
+    <ul>
+     <li>Dual and triple cameras fused for zoom and for background blur</li>
+     <li>Bursts merged for night mode and HDR</li>
+     <li>Light-field cameras that record direction as well, and refocus afterwards</li>
+    </ul>
+   </div>
+   <div class="demo">
+    <canvas id="cs-cv" width="300" height="200" style="width:27em" aria-label="A scene with near, middle and far objects"></canvas>
+    <div class="ctls">
+     <div class="seg" id="cs-view"><button data-v="single">One shot</button><button data-v="stack">Stack of three</button><button data-v="mask">Which shot was used</button></div>
+     <label class="ctl" for="cs-f">Focus distance <input type="range" id="cs-f" min="0" max="1" step="0.01" value="0.15"><output for="cs-f" data-own="1" id="cs-fo"></output></label>
+     <label class="ctl" for="cs-a">Aperture <input type="range" id="cs-a" min="0" max="1" step="0.01" value="0.75"><output for="cs-a" data-own="1" id="cs-ao"></output></label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="open-problems" data-sec="Colour and cameras" data-t="Three open problems">
+ <div class="frame">
+  <header><p class="kick">Still unsolved</p><h2>Three open problems in camera design</h2></header>
+  <div class="cols top" style="--c:1fr 1fr 1.25fr">
+   <div class="card"><h3>1. Motion blur</h3><p>Anything that moves during the exposure smears. Why can't we just use a shorter shutter time? Try it on the next slide.</p></div>
+   <div class="card"><h3>2. Blind denoising</h3><p>At high ISO, and in a microscope where light would damage the sample, photos are noisy, and the amount and kind of noise are unknown. Removing noise you cannot model is still research. Week 4 starts on it.</p></div>
+   <div class="card"><h3>3. Seeing around corners</h3>
+    <svg viewBox="0 0 360 190" style="width:100%" role="img" aria-label="A laser pulse bounces off a wall, reaches a hidden object, and returns by the wall to a detector">
+     <rect x="10" y="12" width="340" height="12" fill="var(--ink3)"/><text x="14" y="42" font-size="12" fill="var(--ink2)" font-family="Archivo,Arial">wall you can see</text>
+     <rect x="170" y="80" width="12" height="105" fill="var(--ink3)"/><text x="186" y="182" font-size="12" fill="var(--ink2)" font-family="Archivo,Arial">occluder</text>
+     <circle cx="285" cy="128" r="16" fill="var(--accent)"/><text x="285" y="164" text-anchor="middle" font-size="12" fill="var(--ink2)" font-family="Archivo,Arial">hidden object</text>
+     <rect x="52" y="140" width="46" height="26" rx="4" fill="var(--ink)"/><text x="75" y="182" text-anchor="middle" font-size="12" fill="var(--ink2)" font-family="Archivo,Arial">laser + detector</text>
+     <polyline points="78,140 150,24 285,112" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+     <polyline points="282,112 200,24 86,140" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="6 5"/>
+    </svg>
+    <p>Non-line-of-sight imaging times photons that bounce wall → object → wall, to trillionths of a second, and computes the hidden shape.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="motion-blur" data-sec="Colour and cameras" data-t="Motion blur or noise">
+ <div class="frame">
+  <header><p class="kick">Open problem 1 · space ↔ time</p><h2>Why not just use a shorter shutter time?</h2></header>
+  <div class="cols" style="--c:1fr 1.3fr">
+   <div class="txt">
+    <div class="ask"><b>Predict first</b><p>The wheel is spinning in dim light. You shorten the shutter time until the blur is gone. What does the photo look like now?</p>
+     <details class="ans"><summary>Reveal</summary><p>Sharp but grainy. A shutter that is 100 times shorter collects 100 times fewer photons, so the SNR drops tenfold. The camera raises the gain to keep the picture bright, and the noise comes up with it.</p></details></div>
+    <p>Blur grows with exposure time. Noise shrinks with it. In good light both can be small; in poor light you must choose, or compute your way out (deblurring in week 5, denoising in week 4).</p>
+   </div>
+   <div class="demo">
+    <canvas id="mb-cv" width="320" height="240" style="width:25em" aria-label="A spinning wheel photographed with the chosen shutter time and light level"></canvas>
+    <div class="ctls">
+     <label class="ctl" for="mb-t">Shutter time <input type="range" id="mb-t" min="0" max="8" step="1" value="6"><output for="mb-t" data-own="1" id="mb-to"></output></label>
+     <label class="ctl" for="mb-l">Light <input type="range" id="mb-l" min="0" max="3" step="0.05" value="1"><output for="mb-l" data-own="1" id="mb-lo"></output></label>
+     <label class="ctl" for="mb-w">Wheel speed <input type="range" id="mb-w" min="0" max="10" step="0.5" value="4"><output for="mb-w" data-unit=" rev/s"></output></label>
+     <div class="read"><span>Blur <b id="mb-b"></b></span><span>Photons at white <b id="mb-n"></b></span><span>SNR <b id="mb-s"></b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ====================== BEYOND THE VISIBLE ====================== -->
+<section class="slide" id="beyond" data-sec="Beyond the visible" data-t="Thermal imaging">
+ <div class="frame">
+  <header><p class="kick">Beyond the visible</p><h2>Thermal cameras image heat, in grey or in false colour</h2></header>
+  <div class="cols" style="--c:1fr 1.4fr">
+   <div class="txt">
+    <p>Sensors exist for every band of the spectrum:</p>
+    <ul>
+     <li>Gamma and X-rays: medicine and astronomy</li>
+     <li>Infrared: near (night vision) and far (heat)</li>
+     <li>Microwaves: radar</li>
+     <li>Radio: MRI and radio astronomy</li>
+    </ul>
+    <p>A thermal camera records one number per pixel, a temperature. Grey shows it honestly; a colour map spreads small differences across many hues, which the eye separates more easily.</p>
+    <p class="sm">Thermal signals are weak. Raise the noise and watch the histogram: the warm peak drowns first.</p>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:flex-end">
+     <canvas id="th-cv" width="240" height="180" style="width:20em" aria-label="A simulated thermal image of a person holding a hot cup"></canvas>
+     <canvas id="th-hist" width="460" height="345" style="width:14em" aria-label="Histogram of temperatures"></canvas>
+    </div>
+    <div class="ctls">
+     <div class="seg" id="th-map" data-v="iron"><button data-v="gray">Grey</button><button data-v="iron">Iron</button><button data-v="rain">Rainbow</button></div>
+     <label class="ctl" for="th-n">Sensor noise <input type="range" id="th-n" min="0" max="6" step="0.1" value="0.6"><output for="th-n" data-unit=" °C"></output></label>
+    </div>
+    <p class="note">Simulated scene. A rainbow map can also invent edges where the temperature changes smoothly.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="lidar" data-sec="Beyond the visible" data-t="Radar and LiDAR">
+ <div class="frame">
+  <header><p class="kick">Beyond the visible</p><h2>Active sensing: send out your own light and time the echo</h2></header>
+  <div class="cols" style="--c:1fr 1.4fr">
+   <div class="txt">
+    <p class="fx">range = c · t / 2</p>
+    <ul>
+     <li><b>Radar</b> uses microwaves, which pass through cloud, rain and night.</li>
+     <li><b>Synthetic-aperture radar</b> flies a small antenna along a track and combines the echoes as if from one antenna as long as the flight path.</li>
+     <li><b>LiDAR</b> uses laser pulses and returns a 3-D point cloud directly. The KITTI driving benchmark used a spinning unit with 64 beams.</li>
+    </ul>
+    <p class="sm">A target 30 m away answers in 200 ns. Ranging to 1 cm needs timing to 67 ps. Tesla relies on cameras alone; most robotaxi builders add LiDAR and radar. Who is right?</p>
+   </div>
+   <div class="demo">
+    <canvas id="li-cv" width="560" height="380" style="width:28em" aria-label="Top view of a scanner casting laser beams into a room"></canvas>
+    <div class="ctls">
+     <label class="ctl" for="li-b">Beams per turn <input type="range" id="li-b" min="3" max="9.5" step="0.5" value="6.5"><output for="li-b" data-own="1" id="li-bo"></output></label>
+     <label class="ctl" for="li-s">Range noise <input type="range" id="li-s" min="0" max="30" step="1" value="3"><output for="li-s" data-unit=" cm"></output></label>
+     <label class="ctl" for="li-w"><input type="checkbox" id="li-w" checked>Show the room</label>
+     <button class="btn" id="li-play"></button>
+     <div class="read"><span>This beam <b id="li-d"></b></span><span>Echo after <b id="li-t"></b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="mri" data-sec="Beyond the visible" data-t="MRI and k-space">
+ <div class="frame">
+  <header><p class="kick">Beyond the visible</p><h2>MRI does not take a picture. It measures the picture's Fourier transform</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <p>In a magnetic field B, hydrogen nuclei absorb and emit radio waves at the Larmor frequency</p>
+    <p class="fx">ν = γ B, &nbsp; γ = 42.58 MHz/T for ¹H</p>
+    <div class="ctls" style="justify-content:flex-start"><label class="ctl" for="mr-b">Field strength <input type="range" id="mr-b" min="0.5" max="7" step="0.5" value="1.5"><output for="mr-b" data-own="1" id="mr-bo"></output></label></div>
+    <p>Gradient coils make the frequency depend on position, so each reading is one point of the image's Fourier transform: <b>k-space</b>. An inverse FFT turns the filled grid into the image.</p>
+    <div class="ask"><b>Predict first</b><p>Keep only the centre of k-space. What survives: the outlines or the overall contrast?</p>
+     <details class="ans"><summary>Reveal</summary><p>The contrast. A small disc at the centre gives a blurred but correctly shaded head. Remove the centre instead and only the edges remain.</p></details></div>
+   </div>
+   <div class="demo">
+    <div class="row">
+     <div class="fig"><canvas id="mr-k" width="128" height="128" style="width:15em" aria-label="k-space, log magnitude. Click to choose a point."></canvas>k-space (log magnitude)</div>
+     <div class="fig"><canvas id="mr-im" width="128" height="128" style="width:15em" aria-label="The reconstructed image"></canvas>image = inverse FFT</div>
+    </div>
+    <div class="ctls">
+     <div class="seg" id="mr-mask" data-v="low"><button data-v="all">All of k-space</button><button data-v="low">Centre only</button><button data-v="high">Centre removed</button><button data-v="one">One point</button></div>
+     <label class="ctl" for="mr-r">Radius <input type="range" id="mr-r" min="1" max="64" step="1" value="10"><output for="mr-r"></output></label>
+    </div>
+    <p class="note">Centre of k-space: contrast and coarse shape. Outer k-space: edges and fine detail. One point: a single stripe pattern. Phantom: Shepp–Logan.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="trajectories" data-sec="Beyond the visible" data-t="Raster, radial and spiral scanning">
+ <div class="frame">
+  <header><p class="kick">Beyond the visible</p><h2>The path through k-space is a design choice</h2></header>
+  <div class="cols" style="--c:1fr 1.45fr">
+   <div class="txt">
+    <ul>
+     <li><b>Raster:</b> one straight line per excitation. Samples fall on a grid, so one inverse FFT finishes the job. Slow.</li>
+     <li><b>Radial and spiral:</b> cover k-space in far fewer excitations, but the samples miss the grid.</li>
+    </ul>
+    <p><b>Gridding</b> spreads each sample onto its nearest grid points, then applies the FFT. Because these paths crowd the centre of k-space, each sample is first weighted by the area it represents (density compensation).</p>
+    <div class="ask"><b>Predict first</b><p>Switch density compensation off. The centre of k-space is now counted many times over. What happens to the image?</p>
+     <details class="ans"><summary>Reveal</summary><p>Low frequencies dominate: the image turns into a bright blur with weak edges. This is Exercise 3 in the notebook, on real spiral data.</p></details></div>
+   </div>
+   <div class="demo">
+    <div class="row">
+     <div class="fig"><canvas id="tr-k" width="384" height="384" style="width:15em" aria-label="Sample positions in k-space"></canvas>where k-space is sampled</div>
+     <div class="fig"><canvas id="tr-im" width="128" height="128" style="width:15em" aria-label="Gridding reconstruction"></canvas>gridding reconstruction</div>
+    </div>
+    <div class="ctls">
+     <div class="seg" id="tr-t" data-v="spiral"><button data-v="raster">Raster</button><button data-v="radial">Radial</button><button data-v="spiral">Spiral</button></div>
+     <label class="ctl" for="tr-n"><span id="tr-nl">Interleaves</span> <input type="range" id="tr-n" min="0" max="1" step="0.01" value="0.45"><output for="tr-n" data-own="1" id="tr-no"></output></label>
+     <label class="ctl" for="tr-dc"><input type="checkbox" id="tr-dc" checked>Density compensation</label>
+     <div class="read"><span>Excitations <b id="tr-ex"></b></span><span>Scan time vs raster <b id="tr-time"></b></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="fast-mri" data-sec="Beyond the visible" data-t="Challenge 5: a faster MRI scan">
+ <div class="frame">
+  <header><p class="kick">Challenge 5 · space ↔ time</p><h2>How can an MRI scan be made shorter?</h2></header>
+  <div class="cols" style="--c:1fr 1.6fr">
+   <div class="txt">
+    <p>MRI is slow, and patients must lie still inside the magnet. Both space and time are precious, so skip some of k-space.</p>
+    <ul>
+     <li>Skip every other line and the body folds over onto itself (aliasing).</li>
+     <li><b>Parallel imaging:</b> several receiver coils each see the body with a different brightness pattern. Those differences are enough to unfold the copies.</li>
+     <li>Random skipping gives noise-like errors that compressed sensing and neural networks can remove.</li>
+    </ul>
+    <p class="sm">The price of unfolding is noise. Raise the speed-up and the coil noise together and watch it grow.</p>
+   </div>
+   <div class="demo">
+    <div class="row">
+     <div class="fig"><canvas id="fm-k" width="128" height="128" style="width:11.5em"></canvas>lines measured</div>
+     <div class="fig"><canvas id="fm-zf" width="128" height="128" style="width:11.5em"></canvas>one coil, missing lines set to zero</div>
+     <div class="fig"><canvas id="fm-se" width="128" height="128" style="width:11.5em"></canvas><span id="fm-cap">eight coils, unfolded</span></div>
+    </div>
+    <div class="ctls">
+     <div class="seg" id="fm-p" data-v="reg"><button data-v="reg">Every R-th line</button><button data-v="low">Centre only</button><button data-v="rand">Random lines</button></div>
+     <label class="ctl" for="fm-r">Speed-up R <input type="range" id="fm-r" min="0" max="3" step="1" value="1"><output for="fm-r" data-own="1" id="fm-ro"></output></label>
+     <label class="ctl" for="fm-n">Coil noise <input type="range" id="fm-n" min="0" max="0.05" step="0.002" value="0.006"><output for="fm-n"></output></label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ====================== SMALLER, DEEPER, BY MOTION ====================== -->
+<section class="slide" id="diffraction" data-sec="Limits and how to move them" data-t="The diffraction limit">
+ <div class="frame">
+  <header><p class="kick">Limits and how to move them</p><h2>The diffraction limit: light itself blurs anything too small</h2></header>
+  <div class="cols" style="--c:1fr 1.4fr">
+   <div class="txt">
+    <p>A lens images a point as a small blur spot, the Airy pattern. Two points closer than about</p>
+    <p class="fx">d = λ / (2 n sin θ) = λ / (2 NA)</p>
+    <p>merge into one. This is Abbe's limit (1873). With green light and the best oil-immersion objective it is about 200 nm.</p>
+    <div class="ask"><b>Predict first</b><p>The gap at a synapse is about 20 nm wide and a typical virus about 100 nm. Can a better lens ever show them in visible light?</p>
+     <details class="ans"><summary>Reveal</summary><p>Not by optics alone: NA cannot go much above 1.4 and visible wavelengths stop near 400 nm. The next slide breaks the limit with time instead.</p></details></div>
+   </div>
+   <div class="demo">
+    <div class="row" style="align-items:center">
+     <canvas id="di-cv" width="200" height="200" style="width:14em" aria-label="Image of two point sources"></canvas>
+     <canvas id="di-plot" width="700" height="500" style="width:19em" aria-label="Intensity profile through the two points"></canvas>
+    </div>
+    <div class="ctls">
+     <label class="ctl" for="di-s">Separation <input type="range" id="di-s" min="20" max="800" step="5" value="260"><output for="di-s" data-unit=" nm"></output></label>
+     <label class="ctl" for="di-l">Wavelength <input type="range" id="di-l" min="400" max="700" step="5" value="550"><output for="di-l" data-unit=" nm"></output></label>
+     <label class="ctl" for="di-na">Numerical aperture <input type="range" id="di-na" min="0.2" max="1.45" step="0.05" value="1.4"><output for="di-na"></output></label>
+     <div class="read"><span>Abbe limit d <b id="di-d"></b></span><span id="di-v"></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="storm" data-sec="Limits and how to move them" data-t="Challenge 6: super-resolution microscopy">
+ <div class="frame">
+  <header><p class="kick">Challenge 6 · space ↔ time</p><h2>Super-resolution: let the molecules blink one at a time</h2></header>
+  <div class="cols" style="--c:1fr 1.7fr">
+   <div class="txt">
+    <p>With every fluorescent molecule glowing at once, their blur spots overlap and the structure is lost.</p>
+    <p>Make them blink so that each camera frame holds only a few, well separated. One isolated spot is still 200 nm wide, but its <b>centre</b> can be found to within</p>
+    <p class="fx">σ / √N</p>
+    <p>for N photons collected. Record thousands of frames, plot every centre, and the structure appears. Resolution is bought with time.</p>
+    <p class="sm">Single-molecule localization (PALM, STORM) is one of the methods behind the 2014 Nobel Prize in Chemistry for super-resolved fluorescence microscopy.</p>
+   </div>
+   <div class="demo">
+    <div class="row">
+     <div class="fig"><canvas id="st-wide" width="200" height="200" style="width:11.8em"></canvas>all molecules on: diffraction-limited</div>
+     <div class="fig"><canvas id="st-frame" width="200" height="200" style="width:11.8em"></canvas>one camera frame</div>
+     <div class="fig"><canvas id="st-sr" width="400" height="400" style="width:11.8em"></canvas>centres found so far</div>
+    </div>
+    <div class="ctls">
+     <button class="btn" id="st-play"></button><button class="btn" id="st-reset">Start again</button>
+     <label class="ctl" for="st-ph">Photons per blink <input type="range" id="st-ph" min="1.2" max="3.6" step="0.1" value="2.6"><output for="st-ph" data-own="1" id="st-pho"></output></label>
+     <div class="read"><span>Frames <b id="st-nf">0</b></span><span>Centres <b id="st-nl">0</b></span><span>Precision <b id="st-pr"></b></span></div>
+    </div>
+    <p class="note">Simulated filaments in a 2 µm field. Blur spot σ = 100 nm.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="ct" data-sec="Limits and how to move them" data-t="X-ray CT">
+ <div class="frame">
+  <header><p class="kick">Limits and how to move them</p><h2>CT: many shadows from many angles, computed into a slice</h2></header>
+  <div class="cols" style="--c:1fr 1.5fr">
+   <div class="txt">
+    <p>One X-ray picture is a shadow: every detector reading sums everything along its ray. Depth is lost.</p>
+    <p>A CT scanner rotates the source and detector around the patient. The stack of shadows is a <b>sinogram</b>. Smearing each shadow back along its rays rebuilds the slice, blurred; filtering each shadow first (a ramp filter) makes it sharp.</p>
+    <div class="ask"><b>Predict first</b><p>How many views does this 128 × 128 slice need before the streaks disappear?</p>
+     <details class="ans"><summary>Reveal</summary><p>About as many as there are detector cells, here well over a hundred. Fewer views leave streaks: aliasing again, this time in angle.</p></details></div>
+    <p class="sm">PET detects pairs of gamma rays from a tracer inside the body and reconstructs with the same mathematics.</p>
+   </div>
+   <div class="demo">
+    <div class="row">
+     <div class="fig"><canvas id="ct-sino" width="128" height="180" style="width:13em;height:16em" aria-label="Sinogram"></canvas>sinogram: angle (down) × detector (across)</div>
+     <div class="fig"><canvas id="ct-rec" width="128" height="128" style="width:16em" aria-label="Reconstructed slice"></canvas>reconstruction</div>
+    </div>
+    <div class="ctls">
+     <label class="ctl" for="ct-n">Views over 180° <input type="range" id="ct-n" min="1" max="180" step="1" value="24"><output for="ct-n"></output></label>
+     <div class="seg" id="ct-f" data-v="fbp"><button data-v="bp">Back-projection</button><button data-v="fbp">Filtered back-projection</button></div>
+     <button class="btn" id="ct-anim">Scan</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="motion-aids" data-sec="Limits and how to move them" data-t="Challenge 7: motion aids imaging">
+ <div class="frame">
+  <header><p class="kick">Challenge 7 · mechanical ↔ electrical</p><h2>Motion aids imaging: one line of sensors can make a whole picture</h2></header>
+  <div class="cols" style="--c:1fr 1.3fr">
+   <div class="txt">
+    <ul>
+     <li><b>Motionless:</b> a 2-D array records everything at once (a camera).</li>
+     <li><b>Motion-aided:</b> a single sensor on a drum, a line of sensors swept across a page or along a satellite's track, a ring turned around a patient.</li>
+    </ul>
+    <p>Fewer sensors, more time. And if the subject moves during the sweep, the picture bends.</p>
+    <div class="ask"><b>Predict first</b><p>A phone's CMOS sensor reads its rows one after another. What does a spinning propeller look like?</p>
+     <details class="ans"><summary>Reveal</summary><p>The blades curve and detach, because each row sees the propeller at a different moment. Set the speed to zero and the line scan is perfect.</p></details></div>
+    <p class="sm">"We must perceive in order to move, but we must also move in order to perceive." J. J. Gibson, 1979</p>
+   </div>
+   <div class="demo">
+    <canvas id="ma-cv" width="300" height="300" style="width:21em" aria-label="A propeller recorded by the chosen sensor"></canvas>
+    <div class="ctls">
+     <div class="seg" id="ma-mode" data-v="roll"><button data-v="glob">2-D array, all at once</button><button data-v="roll">One row at a time</button></div>
+     <label class="ctl" for="ma-w">Turns during the readout <input type="range" id="ma-w" min="0" max="3" step="0.05" value="0.9"><output for="ma-w"></output></label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="new-challenges" data-sec="Limits and how to move them" data-t="New design challenges">
+ <div class="frame">
+  <header><p class="kick">Limits and how to move them</p><h2>The design challenges being worked on now</h2></header>
+  <div class="cards lg" style="--n:4">
+   <div class="card"><h3>See through darkness and fog</h3><p>Self-driving cars need an image in every weather. No single sensor provides one, so cameras, radar, LiDAR and thermal imagers are fused.</p><p><span class="tag">hardware ↔ software</span></p></div>
+   <div class="card"><h3>See at the nanometre scale</h3><p>Electron microscopes resolve single virus particles. High-speed atomic force microscopes have filmed the Cas9 enzyme cutting a strand of DNA.</p><p><span class="tag">space ↔ time</span></p></div>
+   <div class="card"><h3>Towards a gigapixel</h3><p>A robotic mount takes hundreds of overlapping megapixel photos and software stitches them. A billion pixels printed at 300 dpi is 2.7 m on a side.</p><p><span class="tag">space ↔ time</span></p></div>
+   <div class="card"><h3>A crowded night sky</h3><p>Trains of satellites draw bright streaks through long telescope exposures. Astronomers must predict, detect and remove them.</p><p><span class="tag">hardware ↔ software</span></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="tradeoffs" data-sec="Wrap-up" data-t="Three trade-offs">
+ <div class="frame">
+  <header><p class="kick">Wrap-up</p><h2>Seven challenges, three trade&#8209;offs: pick one and see who used it</h2></header>
+  <div class="stack" style="align-content:start">
+   <div class="ctls"><div class="seg" id="to-seg" data-v="hs" style="font-size:.9em"><button data-v="hs">Hardware ↔ software</button><button data-v="st">Space ↔ time</button><button data-v="me">Mechanical ↔ electrical</button></div></div>
+   <div class="cards" style="--n:4" id="to-cards">
+    <div class="card" data-k="hs"><h3>1. Colour</h3><p data-hs="One cheap sensor and a filter; software invents two thirds of the values." data-st="" data-me=""></p></div>
+    <div class="card" data-k="me"><h3>2. Feedback</h3><p data-me="The SLR's swinging mirror gave way to a live electronic preview." data-hs="" data-st=""></p></div>
+    <div class="card" data-k="st hs"><h3>3. Extreme light</h3><p data-st="Several exposures in time buy range at every pixel." data-hs="An ordinary sensor; the merge and the tone map are software." data-me=""></p></div>
+    <div class="card" data-k="hs me"><h3>4. Thin phone, long lens</h3><p data-hs="Small cameras fused by software replace one big lens." data-me="A prism folds the path; newer phones move lens groups inside it." data-st=""></p></div>
+    <div class="card" data-k="st hs"><h3>5. Faster MRI</h3><p data-st="Measure less of k-space, accept or repair the loss in space." data-hs="Extra coils and heavier reconstruction replace scan time." data-me=""></p></div>
+    <div class="card" data-k="st"><h3>6. Diffraction limit</h3><p data-st="Thousands of frames in time buy a tenfold gain in space." data-hs="" data-me=""></p></div>
+    <div class="card" data-k="me st"><h3>7. Motion aids imaging</h3><p data-me="A moving line or ring of sensors replaces a 2-D or 3-D array." data-st="The sweep takes time, and moving subjects bend." data-hs=""></p></div>
+    <div class="card" data-k="hs st me"><h3>Your camera</h3><p data-hs="A Bayer sensor, a small lens and a great deal of software." data-st="Bursts of frames merged for night and HDR." data-me="No mirror, an electronic shutter, rows read in turn."></p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="check2" data-sec="Wrap-up" data-t="Quick check 2">
+ <div class="frame">
+  <header><p class="kick">Wrap-up</p><h2>Quick check</h2></header>
+  <div class="cols top" style="--c:1fr 1fr 1fr">
+   <div class="qc" data-a="0"><p class="q">A 12-megapixel Bayer sensor measures how many red values?</p>
+    <div class="opts"><button>3 million</button><button>4 million</button><button>6 million</button><button>12 million</button></div>
+    <p class="why" hidden>A quarter of the sites are red. Green gets 6 million and blue 3 million. The other 24 million values in the RGB photo are interpolated.</p></div>
+   <div class="qc" data-a="2"><p class="q">An MRI technician keeps only the central sixteenth of k-space. The image is…</p>
+    <div class="opts"><button>Folded over on itself</button><button>An outline drawing with no shading</button><button>Blurred, with the right overall contrast</button><button>Unchanged</button></div>
+    <p class="why" hidden>The centre of k-space holds the low spatial frequencies: contrast without fine detail. Fold-over comes from skipping lines; outlines come from removing the centre.</p></div>
+   <div class="qc" data-a="3"><p class="q">Which pair solves its problem by spending <em>time</em>?</p>
+    <div class="opts"><button>Bayer filter and periscope lens</button><button>Mirrorless viewfinder and Bayer filter</button><button>Periscope lens and parallel MRI coils</button><button>HDR bracketing and STORM microscopy</button></div>
+    <p class="why" hidden>HDR takes several exposures; STORM takes thousands of frames. Both buy range or resolution with time.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" id="summary" data-sec="Wrap-up" data-t="Summary">
+ <div class="frame">
+  <header><p class="kick">Wrap-up</p><h2>What to take away</h2></header>
+  <div class="cols top" style="--c:1.2fr 1fr">
+   <div class="txt">
+    <ul>
+     <li>An image is f = i · r + n, sampled on a grid and rounded to a few bits. Too few samples alias; too few bits band; too few photons are noisy.</li>
+     <li>Designing an imaging system takes physics and engineering together. No sensor measures everything, so something is always computed.</li>
+     <li>Three trade-offs organize the field: hardware ↔ software, space ↔ time, mechanical ↔ electrical.</li>
+     <li>The same mathematics keeps returning: the Fourier transform (aliasing, MRI, CT filtering, diffraction) and interpolation (demosaicing, gridding).</li>
+    </ul>
+    <p class="sm">People love pictures. Read how GoPro and Instagram started: each began with a picture that was hard to take or to share.</p>
+   </div>
+   <div class="stack">
+    <div class="card"><h3>This week's hands-on activity</h3><p>The Acquisition notebook, in Python: Bayer demosaicing (with PSNR and its traps), MRI gridding from real spiral k-space data, and HDR merging with tone mapping.</p><p><a data-link="notebook">Open the notebook</a></p></div>
+    <div class="card"><h3>Assignments</h3><p>CA1 asks you to implement the simple demosaicing ideas from today. The CA2 bonus works with k-space data.</p></div>
+    <div class="card"><h3>Wednesday</h3><p>Image perception: the other end of the pipeline. How the eye and brain turn f back into a world, and when they get it wrong.</p><p><a data-link="next">Open Wednesday's deck</a></p></div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<nav class="bar" aria-label="Deck controls">
+ <a data-link="home" title="Course homepage">CSI-471/571</a>
+ <span class="where" id="where"></span>
+ <button id="b-prev" aria-label="Previous slide" title="Previous slide">&#8249;</button>
+ <span class="count" id="count"></span>
+ <button id="b-next" aria-label="Next slide" title="Next slide">&#8250;</button>
+ <button id="b-toc" aria-label="All slides" title="All slides (O)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+ <button id="b-theme" aria-label="Switch between light and dark" title="Light or dark (T)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button>
+ <button id="b-full" aria-label="Full screen" title="Full screen (F)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</nav>
+<dialog class="toc" aria-label="All slides"><h3>All slides <button class="x">Close</button></h3><ol></ol></dialog>
+
+<script>
+/* ==========================================================================
+   DECK ENGINE. Shared by every CSI-471/571 web deck. No dependencies.
+   A deck is a list of <section class="slide" id="..."> elements. A slide gets
+   live behaviour by registering DEMO['slide-id'] = root => ({start, stop, redraw}).
+   The engine builds each demo the first time its slide comes into view and
+   runs animations only on the slide that is showing.
+   ========================================================================== */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEMO = {};
+
+/* ---------- random numbers ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function poisson(r, l) { if (l <= 0) return 0; if (l > 30) return Math.max(0, Math.round(l + Math.sqrt(l) * gauss(r))); const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }
+
+/* ---------- colour ---------- */
+const s2l = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);      // sRGB value -> linear light
+const l2s = v => v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055;  // linear light -> sRGB value
+const luma = (r, g, b) => .299 * r + .587 * g + .114 * b;
+
+/* ---------- FFT (radix 2, in place) ---------- */
+function fft(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = 2 * Math.PI / len * (inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < h; k++) { const a = i + k, b = a + h, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+  }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+function fft2(re, im, n, inv) {
+  const r = new Float64Array(n), q = new Float64Array(n);
+  for (let y = 0; y < n; y++) { const o = y * n; for (let x = 0; x < n; x++) { r[x] = re[o + x]; q[x] = im[o + x]; } fft(r, q, inv); for (let x = 0; x < n; x++) { re[o + x] = r[x]; im[o + x] = q[x]; } }
+  for (let x = 0; x < n; x++) { for (let y = 0; y < n; y++) { r[y] = re[y * n + x]; q[y] = im[y * n + x]; } fft(r, q, inv); for (let y = 0; y < n; y++) { re[y * n + x] = r[y]; im[y * n + x] = q[y]; } }
+}
+function shift2(a, n) { const h = n >> 1, o = new a.constructor(a.length); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) o[((y + h) % n) * n + (x + h) % n] = a[y * n + x]; return o; }
+
+/* Bessel J1 (Numerical Recipes rational approximation). Used for ellipse spectra and Airy patterns. */
+function besselJ1(x) {
+  const ax = Math.abs(x);
+  if (ax < 8) { const y = x * x; return x * (72362614232.0 + y * (-7895059235.0 + y * (242396853.1 + y * (-2972611.439 + y * (15704.48260 + y * (-30.16036606)))))) / (144725228442.0 + y * (2300535178.0 + y * (18583304.74 + y * (99447.43394 + y * (376.9991397 + y))))); }
+  const z = 8 / ax, y = z * z, xx = ax - 2.356194491;
+  const a1 = 1 + y * (0.183105e-2 + y * (-0.3516396496e-4 + y * (0.2457520174e-5 + y * (-0.240337019e-6))));
+  const a2 = 0.04687499995 + y * (-0.2002690873e-3 + y * (0.8449199096e-5 + y * (-0.88228987e-6 + y * 0.105787412e-6)));
+  const v = Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * a1 - z * Math.sin(xx) * a2);
+  return x < 0 ? -v : v;
+}
+const jinc = v => v < 1e-6 ? 1 : 2 * besselJ1(v) / v;   // 2 J1(v) / v, equals 1 at v = 0
+
+/* ---------- image helpers (Float32Array images, values 0..1) ---------- */
+function gblur(src, w, h, sig) {
+  if (sig < .05) return Float32Array.from(src);
+  const r = Math.max(1, Math.ceil(sig * 2.6)), k = new Float32Array(2 * r + 1); let s = 0;
+  for (let i = -r; i <= r; i++) s += k[i + r] = Math.exp(-i * i / (2 * sig * sig));
+  for (let i = 0; i < k.length; i++) k[i] /= s;
+  const t = new Float32Array(w * h), o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let a = 0; for (let i = -r; i <= r; i++) a += src[y * w + clamp(x + i, 0, w - 1)] * k[i + r]; t[y * w + x] = a; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let a = 0; for (let i = -r; i <= r; i++) a += t[clamp(y + i, 0, h - 1) * w + x] * k[i + r]; o[y * w + x] = a; }
+  return o;
+}
+function psnr(a, b, peak = 1) { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return 10 * Math.log10(peak * peak / (s / a.length + 1e-12)); }
+/* Three passes of a running-sum box blur: close to a Gaussian of sigma ~ r + 0.5, and fast for wide blurs. */
+function bblur(src, w, h, r) {
+  r = Math.round(r); if (r < 1) return Float32Array.from(src);
+  let a = Float32Array.from(src), b = new Float32Array(w * h); const n = 2 * r + 1;
+  for (let p = 0; p < 3; p++) {
+    for (let y = 0; y < h; y++) { const o = y * w; let s = 0; for (let i = -r; i <= r; i++) s += a[o + clamp(i, 0, w - 1)]; for (let x = 0; x < w; x++) { b[o + x] = s / n; s += a[o + Math.min(x + r + 1, w - 1)] - a[o + Math.max(x - r, 0)]; } }
+    for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) s += b[clamp(i, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s / n; s += b[Math.min(y + r + 1, h - 1) * w + x] - b[Math.max(y - r, 0) * w + x]; } }
+  }
+  return a;
+}
+/* Approximate display colour of a single wavelength in nanometres. */
+function wl2rgb(l) {
+  let r = 0, g = 0, b = 0;
+  if (l < 440) { r = (440 - l) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = (510 - l) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = (645 - l) / 65; } else r = 1;
+  const f = l < 420 ? .3 + .7 * (l - 380) / 40 : l > 700 ? .3 + .7 * (780 - l) / 80 : 1;
+  return [clamp(r * f, 0, 1), clamp(g * f, 0, 1), clamp(b * f, 0, 1)];
+}
+function si(v, unit) {            // 63900000, 'Hz' -> '63.9 MHz'
+  for (const [m, p] of [[1e18, 'E'], [1e15, 'P'], [1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]) if (v >= m * .9995) return +(v / m).toPrecision(3) + ' ' + p + unit;
+  return v.toExponential(1) + ' ' + unit;
+}
+function putGray(cv, a, w, h, lo = 0, hi = 1) {
+  if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h;
+  const c = cv.getContext('2d'), im = c.createImageData(w, h), d = im.data, s = 255 / (hi - lo);
+  for (let i = 0; i < w * h; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = (a[i] - lo) * s; d[4 * i + 3] = 255; }
+  c.putImageData(im, 0, 0);
+}
+function putRGB(cv, a, w, h) {   // a = interleaved RGB
+  if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h;
+  const c = cv.getContext('2d'), im = c.createImageData(w, h), d = im.data;
+  for (let i = 0, j = 0; i < w * h; i++, j += 3) { d[4 * i] = a[j] * 255; d[4 * i + 1] = a[j + 1] * 255; d[4 * i + 2] = a[j + 2] * 255; d[4 * i + 3] = 255; }
+  c.putImageData(im, 0, 0);
+}
+function offscreen(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function readRGB(cv) { const d = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data, n = cv.width * cv.height, o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { o[3 * i] = d[4 * i] / 255; o[3 * i + 1] = d[4 * i + 1] / 255; o[3 * i + 2] = d[4 * i + 2] / 255; } return o; }
+function toLum(rgb) { const n = rgb.length / 3, o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = luma(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]); return o; }
+
+/* ---------- the course test scene: drawn, not photographed, so it is free to share.
+   A seaside with smooth sky (shows quantization), a 64-slat fence and a striped ball
+   (show aliasing and demosaicing errors), text and saturated colours. ---------- */
+function drawScene(c, w, h) {
+  let g = c.createLinearGradient(0, 0, 0, h * .62); g.addColorStop(0, '#3a78d4'); g.addColorStop(1, '#d3e8fb'); c.fillStyle = g; c.fillRect(0, 0, w, h * .62);
+  g = c.createRadialGradient(w * .84, h * .15, 0, w * .84, h * .15, h * .2); g.addColorStop(0, '#fffbe2'); g.addColorStop(.3, '#ffe88a'); g.addColorStop(1, 'rgba(255,232,138,0)'); c.fillStyle = g; c.fillRect(w * .6, 0, w * .4, h * .45);
+  c.fillStyle = 'rgba(255,255,255,.92)';
+  for (const [x, y, r] of [[.42, .13, .05], [.48, .11, .065], [.55, .135, .048], [.07, .25, .035], [.12, .235, .045]]) { c.beginPath(); c.ellipse(w * x, h * y, h * r * 1.6, h * r * .7, 0, 0, 7); c.fill(); }
+  g = c.createLinearGradient(0, h * .6, 0, h * .74); g.addColorStop(0, '#2a5fae'); g.addColorStop(1, '#1c8f9c'); c.fillStyle = g; c.fillRect(0, h * .6, w, h * .14);
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = h * .004;
+  for (let i = 0; i < 9; i++) { const y = h * (.615 + i * .014); c.beginPath(); for (let x = 0; x <= w; x += w / 48) c.lineTo(x, y + Math.sin(x / w * 44 + i * 1.7) * h * .003); c.stroke(); }
+  g = c.createLinearGradient(0, h * .72, 0, h); g.addColorStop(0, '#5e9f3c'); g.addColorStop(1, '#2d6a22'); c.fillStyle = g; c.fillRect(0, h * .72, w, h * .28);
+  // lighthouse
+  c.save(); c.beginPath(); c.moveTo(w * .15, h * .78); c.lineTo(w * .185, h * .3); c.lineTo(w * .245, h * .3); c.lineTo(w * .28, h * .78); c.closePath(); c.clip();
+  c.fillStyle = '#f6f3ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#d2342e'; for (let i = 0; i < 3; i++) c.fillRect(0, h * (.36 + i * .16), w, h * .08);
+  g = c.createLinearGradient(w * .15, 0, w * .28, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,30,.32)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.restore();
+  c.fillStyle = '#2b2f38'; c.fillRect(w * .178, h * .285, w * .074, h * .02); c.fillRect(w * .19, h * .225, w * .05, h * .06);
+  c.fillStyle = '#ffe37a'; c.fillRect(w * .197, h * .235, w * .036, h * .042);
+  c.fillStyle = '#b3261f'; c.beginPath(); c.moveTo(w * .182, h * .225); c.lineTo(w * .215, h * .17); c.lineTo(w * .248, h * .225); c.fill();
+  // house
+  c.fillStyle = '#f0e2c0'; c.fillRect(w * .6, h * .5, w * .3, h * .27);
+  c.strokeStyle = '#c5b48b'; c.lineWidth = h * .003; for (let y = .512; y < .77; y += .013) { c.beginPath(); c.moveTo(w * .6, h * y); c.lineTo(w * .9, h * y); c.stroke(); }
+  c.fillStyle = '#a4442b'; c.beginPath(); c.moveTo(w * .575, h * .5); c.lineTo(w * .75, h * .355); c.lineTo(w * .925, h * .5); c.fill();
+  c.save(); c.beginPath(); c.moveTo(w * .575, h * .5); c.lineTo(w * .75, h * .355); c.lineTo(w * .925, h * .5); c.clip(); c.strokeStyle = 'rgba(60,20,10,.45)'; c.lineWidth = h * .003; for (let i = -20; i < 40; i++) { c.beginPath(); c.moveTo(w * (.5 + i * .014), h * .5); c.lineTo(w * (.5 + i * .014) + h * .16, h * .34); c.stroke(); } c.restore();
+  c.fillStyle = '#fff'; c.fillRect(w * .635, h * .565, w * .085, h * .105); c.fillStyle = '#26364d'; c.fillRect(w * .642, h * .574, w * .032, h * .04); c.fillRect(w * .681, h * .574, w * .032, h * .04); c.fillRect(w * .642, h * .621, w * .032, h * .04); c.fillRect(w * .681, h * .621, w * .032, h * .04);
+  c.fillStyle = '#2957a6'; c.fillRect(w * .775, h * .6, w * .07, h * .17); c.fillStyle = '#f2c230'; c.beginPath(); c.arc(w * .832, h * .69, h * .008, 0, 7); c.fill();
+  // sign
+  c.fillStyle = '#6b4a2b'; c.fillRect(w * .435, h * .56, w * .012, h * .24);
+  c.fillStyle = '#f6c61f'; c.fillRect(w * .345, h * .47, w * .19, h * .105); c.strokeStyle = '#1b1b1b'; c.lineWidth = h * .006; c.strokeRect(w * .345, h * .47, w * .19, h * .105);
+  c.fillStyle = '#1b1b1b'; c.font = `800 ${h * .07}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CSI 471', w * .44, h * .526);
+  // fence: exactly 64 slats across the picture
+  c.fillStyle = '#dcdcd2'; c.fillRect(0, h * .835, w, h * .012); c.fillRect(0, h * .905, w, h * .012);
+  c.fillStyle = '#f5f5ee'; const p = w / 64;
+  for (let i = 0; i < 64; i++) { const x = i * p; c.beginPath(); c.moveTo(x, h * .945); c.lineTo(x, h * .815); c.lineTo(x + p * .25, h * .797); c.lineTo(x + p * .5, h * .815); c.lineTo(x + p * .5, h * .945); c.fill(); }
+  // striped ball
+  const bx = w * .5, by = h * .885, br = h * .085, cols = ['#e23b3b', '#ffffff', '#2a62d8', '#f6c61f', '#27a35a', '#ffffff'];
+  for (let i = 0; i < 18; i++) { c.fillStyle = cols[i % 6]; c.beginPath(); c.moveTo(bx, by); c.arc(bx, by, br, i * Math.PI / 9, (i + 1) * Math.PI / 9 + .01); c.fill(); }
+  g = c.createRadialGradient(bx - br * .35, by - br * .4, br * .05, bx, by, br); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,20,.28)'); c.fillStyle = g; c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill();
+}
+const Scene = {
+  cache: {},
+  rgb(w, h) { const k = w + 'x' + h; if (!this.cache[k]) { const cv = offscreen(w, h); drawScene(cv.getContext('2d', { willReadFrequently: true }), w, h); this.cache[k] = readRGB(cv); } return this.cache[k]; },
+  lum(w, h) { const k = 'L' + w + 'x' + h; return this.cache[k] || (this.cache[k] = toLum(this.rgb(w, h))); }
+};
+
+/* ---------- Shepp-Logan head phantom (modified contrast), on the square [-1, 1] ---------- */
+const ELL = [[1, .69, .92, 0, 0, 0], [-.8, .6624, .874, 0, -.0184, 0], [-.2, .11, .31, .22, 0, -18], [-.2, .16, .41, -.22, 0, 18], [.1, .21, .25, 0, .35, 0], [.1, .046, .046, 0, .1, 0], [.1, .046, .046, 0, -.1, 0], [.1, .046, .023, -.08, -.605, 0], [.1, .023, .023, 0, -.606, 0], [.1, .023, .046, .06, -.605, 0]];
+function phantom(n) {
+  const o = new Float32Array(n * n);
+  for (const [A, a, b, x0, y0, deg] of ELL) { const t = deg * Math.PI / 180, ct = Math.cos(t), st = Math.sin(t);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1 - x0, y = 1 - (j + .5) / n * 2 - y0, u = (x * ct + y * st) / a, v = (-x * st + y * ct) / b; if (u * u + v * v <= 1) o[j * n + i] += A; } }
+  return o;
+}
+/* Exact Fourier transform of the phantom at spatial frequency (kx, ky) in cycles per unit length. */
+function phantomK(kx, ky) {
+  let re = 0, im = 0;
+  for (const [A, a, b, x0, y0, deg] of ELL) { const t = deg * Math.PI / 180, ct = Math.cos(t), st = Math.sin(t), u = a * (kx * ct + ky * st), v = b * (-kx * st + ky * ct), m = A * Math.PI * a * b * jinc(2 * Math.PI * Math.hypot(u, v)), ph = -2 * Math.PI * (kx * x0 + ky * y0); re += m * Math.cos(ph); im += m * Math.sin(ph); }
+  return [re, im];
+}
+
+/* ---------- Bayer mosaic and three demosaicing methods (used on Monday, and by Wednesday's forensics demo) ---------- */
+/* GRBG Bayer pattern, as in the course notebook: 0 = red, 1 = green, 2 = blue */
+const bayerCh = (x, y) => (y & 1) ? ((x & 1) ? 1 : 2) : ((x & 1) ? 0 : 1);
+const mirror = (i, n) => i < 0 ? -i : i >= n ? 2 * (n - 1) - i : i;
+function interpPlane(val, mask, w, h, K) {       // normalized 3 x 3 convolution of the samples that exist
+  const o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0, d = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = K[(j + 1) * 3 + i + 1]; if (!k) continue; const p = mirror(y + j, h) * w + mirror(x + i, w); if (mask[p]) { n += k * val[p]; d += k; } } o[y * w + x] = d ? n / d : 0; }
+  return o;
+}
+function demosaic(rgb, w, h) {
+  const n = w * h, raw = new Float32Array(n), M = [0, 1, 2].map(() => new Uint8Array(n));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x, ch = bayerCh(x, y); raw[p] = rgb[p * 3 + ch]; M[ch][p] = 1; }
+  const at = (x, y) => raw[mirror(y, h) * w + mirror(x, w)], pack = (r, g, b) => { const o = new Float32Array(n * 3); for (let p = 0; p < n; p++) { o[3 * p] = clamp(r[p], 0, 1); o[3 * p + 1] = clamp(g[p], 0, 1); o[3 * p + 2] = clamp(b[p], 0, 1); } return o; };
+  // nearest: copy the samples of the pixel's own 2 x 2 block
+  const nr = new Float32Array(n), ng = new Float32Array(n), nb = new Float32Array(n);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x, by = y & ~1, bx = x & ~1; nr[p] = at(bx + 1, by); nb[p] = at(bx, by + 1); ng[p] = (y & 1) ? at(bx + 1, y) : at(bx, y); }
+  // bilinear: average the nearest samples of each colour
+  const KG = [0, 1, 0, 1, 4, 1, 0, 1, 0], KC = [1, 2, 1, 2, 4, 2, 1, 2, 1];
+  const br = interpPlane(raw, M[0], w, h, KC), bg = interpPlane(raw, M[1], w, h, KG), bb = interpPlane(raw, M[2], w, h, KC);
+  // edge-aware: green along the direction of least change, then red and blue as differences from green
+  const G = new Float32Array(n);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (bayerCh(x, y) === 1) { G[p] = raw[p]; continue; }
+    const c0 = raw[p], gl = at(x - 1, y), gr = at(x + 1, y), gu = at(x, y - 1), gd = at(x, y + 1), hh = 2 * c0 - at(x - 2, y) - at(x + 2, y), vv = 2 * c0 - at(x, y - 2) - at(x, y + 2), dh = Math.abs(gl - gr) + Math.abs(hh), dv = Math.abs(gu - gd) + Math.abs(vv);
+    G[p] = dh < dv ? (gl + gr) / 2 + hh / 4 : dv < dh ? (gu + gd) / 2 + vv / 4 : (gl + gr + gu + gd) / 4 + (hh + vv) / 8; }
+  const D = new Float32Array(n); for (let p = 0; p < n; p++) D[p] = raw[p] - G[p];
+  const dr = interpPlane(D, M[0], w, h, KC), db = interpPlane(D, M[2], w, h, KC), er = new Float32Array(n), eb = new Float32Array(n);
+  for (let p = 0; p < n; p++) { er[p] = G[p] + dr[p]; eb[p] = G[p] + db[p]; }
+  return { near: pack(nr, ng, nb), bil: pack(br, bg, bb), edge: pack(er, G, eb) };
+}
+
+/* ---------- a high dynamic range scene: a room with a sunlit window and a lamp ---------- */
+function hdrScene(w, h) {
+  const out = offscreen(w, h), oc = out.getContext('2d', { willReadFrequently: true }); drawScene(oc, w, h);   // the view outside
+  const inn = offscreen(w, h), c = inn.getContext('2d', { willReadFrequently: true }), wx = .30, wy = .09, ww = .38, wh = .5;
+  c.fillStyle = '#b7a688'; c.fillRect(0, 0, w, h); c.fillStyle = '#7b5b3d'; c.fillRect(0, h * .74, w, h * .26);
+  c.strokeStyle = 'rgba(40,25,10,.5)'; c.lineWidth = 1; for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(w * i / 8, h * .74); c.lineTo(w * (i / 8 * 1.6 - .3), h); c.stroke(); }
+  c.fillStyle = '#e9e2d2'; c.fillRect(0, h * .72, w, h * .025);
+  c.fillStyle = '#efe9dc'; c.fillRect(w * (wx - .015), h * (wy - .02), w * (ww + .03), h * (wh + .045)); c.clearRect(w * wx, h * wy, w * ww, h * wh);
+  c.fillRect(w * (wx + ww / 2 - .006), h * wy, w * .012, h * wh); c.fillRect(w * wx, h * (wy + wh / 2 - .008), w * ww, h * .016);
+  c.fillStyle = '#4b3525'; c.fillRect(w * .03, h * .2, w * .21, h * .56);
+  const R = rng(4), bc = ['#8e2f2a', '#2f5d8e', '#d9b44a', '#3d7a4f', '#c9c2b2', '#6b3f7a', '#c86a2e'];
+  for (let s = 0; s < 4; s++) { let x = .042; const y0 = .215 + s * .135; c.fillStyle = '#2c1f15'; c.fillRect(w * .04, h * y0, w * .19, h * .12); while (x < .215) { const bw = .012 + R() * .014, bh = .08 + R() * .035; c.fillStyle = bc[Math.floor(R() * bc.length)]; c.fillRect(w * x, h * (y0 + .12 - bh), w * bw, h * bh); x += bw + .002; } }
+  c.fillStyle = '#5d4027'; c.fillRect(w * .73, h * .62, w * .25, h * .03); c.fillRect(w * .75, h * .65, w * .015, h * .2); c.fillRect(w * .945, h * .65, w * .015, h * .2);
+  c.fillStyle = '#3a3a3f'; c.fillRect(w * .848, h * .5, w * .012, h * .12); c.fillRect(w * .825, h * .605, w * .058, h * .018);
+  c.fillStyle = '#2a2018'; c.fillRect(w * .77, h * .12, w * .18, h * .2); c.fillStyle = '#d7c9a0'; c.fillRect(w * .785, h * .14, w * .15, h * .16); c.fillStyle = '#b5483a'; c.fillRect(w * .8, h * .16, w * .05, h * .12); c.fillStyle = '#3f6f9e'; c.fillRect(w * .86, h * .16, w * .06, h * .06); c.fillStyle = '#e0b040'; c.fillRect(w * .86, h * .23, w * .06, h * .05);
+  const shade = k => { k.beginPath(); k.moveTo(w * .822, h * .5); k.lineTo(w * .838, h * .39); k.lineTo(w * .87, h * .39); k.lineTo(w * .886, h * .5); k.closePath(); k.fill(); };
+  c.fillStyle = '#ffe7b0'; shade(c);
+  const mk = offscreen(w, h), mc = mk.getContext('2d', { willReadFrequently: true }); mc.fillStyle = '#fff'; shade(mc);
+  const O = oc.getImageData(0, 0, w, h).data, I = c.getImageData(0, 0, w, h).data, M = mc.getImageData(0, 0, w, h).data, rad = new Float32Array(w * h * 3);
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) {
+    const u = x / w, v = y / h, a = I[4 * p + 3] / 255, dx = Math.max(wx - u, 0, u - wx - ww), dy = Math.max(wy - v, 0, v - wy - wh);
+    // light inside the room: a little everywhere, more near the window, the lamp, and a patch of sun on the floor
+    let e = .012 + .45 * Math.exp(-Math.hypot(dx, dy * .7) / .16) + 2.2 * Math.exp(-((u - .854) ** 2 + ((v - .47) * .7) ** 2) / .012);
+    const fu = (u - .36 - (v - .76) * .5) / .34; if (v > .76 && fu > 0 && fu < 1) e += 5 * sstep(.76, .79, v) * sstep(0, .06, fu) * sstep(1, .94, fu);
+    if (u < .245 && v > .19 && v < .77) e *= .22;                       // the bookshelf stands in the dark corner
+    for (let k = 0; k < 3; k++) rad[3 * p + k] = a * s2l(I[4 * p + k] / 255) * (M[4 * p] > 128 ? 45 : e) + (1 - a) * s2l(O[4 * p + k] / 255) * 260;
+  }
+  return rad;
+}
+const HDR = { w: 320, h: 213, get rad() { return this._r || (this._r = hdrScene(this.w, this.h)); },
+  capture(ev, R) { const rad = this.rad, g = 2.2 * 2 ** ev, o = new Float32Array(rad.length); for (let i = 0; i < rad.length; i++) o[i] = Math.round(255 * l2s(clamp(rad[i] * g + .003 * gauss(R), 0, 1))) / 255; return o; } };
+
+/* ---------- small UI helpers ---------- */
+function ui(root, cb) {        // wire every input in a slide; returns a getter by id
+  const els = $$('input,select', root);
+  const show = () => els.forEach(e => { const o = root.querySelector(`output[for="${e.id}"]`); if (o && !o.dataset.own) o.textContent = e.value + (o.dataset.unit || ''); });
+  els.forEach(e => { e.addEventListener('input', () => { show(); cb(e.id); }); if (e.type === 'range') e.addEventListener('pointerup', () => e.blur()); });
+  show();
+  return id => { const e = root.querySelector('#' + id); return e.type === 'checkbox' ? e.checked : +e.value; };
+}
+function seg(el, cb) {          // segmented buttons; returns a getter for the pressed value
+  const bs = $$('button', el), set = v => { bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); el.dataset.v = v; };
+  bs.forEach(b => b.addEventListener('click', () => { set(b.dataset.v); cb(b.dataset.v); b.blur(); }));
+  set(el.dataset.v || bs[0].dataset.v);
+  return () => el.dataset.v;
+}
+function pointer(cv, fn, hover) {   // pointer position in canvas pixels
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; };
+  let down = false;
+  cv.addEventListener('pointerdown', e => { down = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} fn(...pos(e), e); });
+  cv.addEventListener('pointermove', e => { if (down || hover) fn(...pos(e), e); });
+  const up = () => down = false; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.style.touchAction = 'none'; cv.style.cursor = 'crosshair';
+}
+function loop(fn) {               // animation loop that the engine starts and stops with the slide
+  let id = 0, last = 0, on = false;
+  const tick = t => { if (!on) return; const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; fn(dt, t / 1000); id = requestAnimationFrame(tick); };
+  return { start() { if (on) return; on = true; last = performance.now(); id = requestAnimationFrame(tick); }, stop() { on = false; cancelAnimationFrame(id); }, get on() { return on; } };
+}
+function playButton(btn, lp) {    // a Play/Pause button for an animation loop
+  let want = !RM; const set = () => btn.textContent = want ? 'Pause' : 'Play';
+  btn.addEventListener('click', () => { want = !want; want ? lp.start() : lp.stop(); set(); }); set();
+  return { start() { if (want) lp.start(); }, stop() { lp.stop(); } };
+}
+
+/* ---------- plots on canvas, coloured from the theme tokens ---------- */
+function plot(cv, o) {
+  const W = cv.width = o.w || 960, H = cv.height = o.h || 420, c = cv.getContext('2d'), fs = o.fs || 24;
+  const m = { l: o.ml ?? 92, r: o.mr ?? 28, t: o.mt ?? 20, b: o.mb ?? (o.xl ? 78 : 46) };
+  const X = v => m.l + (v - o.x[0]) / (o.x[1] - o.x[0]) * (W - m.l - m.r), Y = v => H - m.b - (v - o.y[0]) / (o.y[1] - o.y[0]) * (H - m.t - m.b);
+  const ink2 = css('--ink2'), ink3 = css('--ink3'), rule = css('--rule'), col = k => k && k.startsWith('--') ? css(k) : k;
+  c.clearRect(0, 0, W, H); c.font = `500 ${fs}px Archivo, Arial, sans-serif`; c.lineJoin = 'round';
+  c.strokeStyle = rule; c.lineWidth = 1.5; c.fillStyle = ink3; c.textBaseline = 'middle'; c.textAlign = 'right';
+  for (const t of o.yt || []) { c.beginPath(); c.moveTo(m.l, Y(t)); c.lineTo(W - m.r, Y(t)); c.stroke(); c.fillText(o.yf ? o.yf(t) : t, m.l - 10, Y(t)); }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const t of o.xt || []) { c.beginPath(); c.moveTo(X(t), H - m.b); c.lineTo(X(t), H - m.b + 8); c.stroke(); c.fillText(o.xf ? o.xf(t) : t, X(t), H - m.b + 12); }
+  c.strokeStyle = ink3; c.beginPath(); c.moveTo(m.l, H - m.b); c.lineTo(W - m.r, H - m.b); c.stroke();
+  c.fillStyle = ink2; if (o.xl) c.fillText(o.xl, (m.l + W - m.r) / 2, H - fs - 8);
+  if (o.yl) { c.save(); c.translate(fs * .2, (m.t + H - m.b) / 2); c.rotate(-Math.PI / 2); c.fillText(o.yl, 0, 0); c.restore(); }
+  for (const s of o.series || []) {
+    c.strokeStyle = c.fillStyle = col(s.c) || ink2; c.lineWidth = s.w || 4; c.setLineDash(s.dash || []);
+    c.beginPath(); let px = 0, py = 0;
+    s.d.forEach(([x, y], i) => { const a = X(x), b = Y(clamp(y, o.y[0], o.y[1])); if (!i) c.moveTo(a, b); else if (s.step) { c.lineTo(a, py); c.lineTo(a, b); } else c.lineTo(a, b); px = a; py = b; });
+    if (s.fill) { c.lineTo(px, Y(o.y[0])); c.lineTo(X(s.d[0][0]), Y(o.y[0])); c.globalAlpha = s.fill; c.fill(); c.globalAlpha = 1; } else c.stroke();
+    if (s.lg) { const lx = X(s.lg[0]), ly = Y(s.lg[1]); c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + 46, ly); c.stroke(); c.fillStyle = css('--ink'); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(s.name, lx + 56, ly); }
+    c.setLineDash([]);
+    if (s.label) { const [lx, ly] = s.at || s.d[s.d.length - 1]; c.font = `700 ${fs}px Archivo, Arial, sans-serif`; c.textAlign = s.al || 'left'; c.textBaseline = 'middle'; c.fillStyle = css('--ink'); c.fillText(s.label, X(lx) + (s.dx ?? 8), Y(ly) + (s.dy || 0)); c.font = `500 ${fs}px Archivo, Arial, sans-serif`; }
+  }
+  return { c, X, Y, W, H, m };
+}
+
+/* ---------- deck navigation ---------- */
+const Deck = (() => {
+  const track = $('#track'), slides = $$('.slide', track), inst = new Map();
+  let cur = -1, want = 0;
+  const build = i => { const s = slides[i]; if (!s || inst.has(s)) return; let v = {}; if (DEMO[s.id]) { try { v = DEMO[s.id](s) || {}; } catch (e) { console.error('demo ' + s.id, e); } } inst.set(s, v); };
+  function size() {
+    const w = track.clientWidth, h = track.clientHeight;
+    document.documentElement.dataset.mode = (w < 720 || w / h < 1.15) ? 'flow' : 'stage';
+    track.style.setProperty('--u', Math.min(w / 64, h / 36) + 'px');
+    if (cur >= 0) track.scrollTo({ left: slides[cur].offsetLeft, behavior: 'instant' });
+  }
+  function go(i, smooth) { want = i = clamp(i, 0, slides.length - 1); track.scrollTo({ left: slides[i].offsetLeft, behavior: smooth && !RM ? 'smooth' : 'instant' }); }
+  function activate(i) {
+    if (i === cur) return;
+    if (cur >= 0) inst.get(slides[cur])?.stop?.();
+    cur = i; build(i); if (Math.abs(want - i) !== 1) want = i;
+    const s = slides[i], v = inst.get(s);
+    slides.forEach((e, j) => e.inert = j !== i);
+    v.redraw?.(); v.start?.();
+    $('#count').textContent = (i + 1) + ' / ' + slides.length;
+    $('#prog').style.width = (i + 1) / slides.length * 100 + '%';
+    const b = document.createElement('b'); b.textContent = s.dataset.t || '';
+    $('#where').replaceChildren(s.dataset.sec ? s.dataset.sec + ' · ' : '', b);
+    try { history.replaceState(null, '', '#' + s.id); } catch (_) {}
+    $$('dialog.toc button[data-i]').forEach(e => e.setAttribute('aria-current', +e.dataset.i === i));
+    (self.requestIdleCallback || setTimeout)(() => { build(i + 1); build(i - 1); });
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const i = slides.indexOf(e.target);
+    if (e.intersectionRatio > 0) build(i);
+    if (e.intersectionRatio >= .6) activate(i);
+  }), { root: track, threshold: [.01, .6] });
+  function fromHash() { const i = slides.findIndex(s => '#' + s.id === location.hash); if (i >= 0) go(i); return i >= 0; }
+
+  function init(links = {}) {
+    size(); new ResizeObserver(size).observe(track);
+    slides.forEach(s => io.observe(s));
+    if (!fromHash()) activate(0);
+    addEventListener('hashchange', fromHash);
+
+    // table of contents
+    const toc = $('dialog.toc'), ol = $('ol', toc); let sec = null;
+    slides.forEach((s, i) => {
+      if (s.dataset.sec && s.dataset.sec !== sec) { sec = s.dataset.sec; const li = document.createElement('li'); li.className = 'sec'; li.textContent = sec; ol.append(li); }
+      const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span');
+      n.textContent = i + 1; b.dataset.i = i; b.append(n, s.dataset.t || s.id); b.addEventListener('click', () => { toc.close(); go(i); }); li.append(b); ol.append(li);
+    });
+    $('#b-toc').addEventListener('click', () => toc.open ? toc.close() : toc.showModal());
+    $('.x', toc).addEventListener('click', () => toc.close());
+    toc.addEventListener('click', e => { if (e.target === toc) toc.close(); });
+
+    // buttons
+    $('#b-prev').addEventListener('click', () => go(want - 1, true));
+    $('#b-next').addEventListener('click', () => go(want + 1, true));
+    const root = document.documentElement;
+    try { const t = localStorage.getItem('csi471-theme'); if (t) root.dataset.theme = t; } catch (_) {}
+    $('#b-theme').addEventListener('click', () => {
+      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.theme = dark ? 'light' : 'dark';
+      try { localStorage.setItem('csi471-theme', root.dataset.theme); } catch (_) {}
+      inst.get(slides[cur])?.redraw?.();
+    });
+    const fs = $('#b-full');
+    if (!document.fullscreenEnabled) fs.hidden = true;
+    fs.addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => {}); });
+
+    // keyboard: arrows, space and PageUp/PageDown (most clickers) move between slides
+    addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || toc.open) return;
+      const t = e.target, typing = t.matches?.('input,select,textarea,[contenteditable]'), onBtn = t.matches?.('button,summary,a');
+      const k = e.key;
+      if (k === 'Escape') { t.blur?.(); return; }
+      if (k === 'PageDown' || (!typing && (k === 'ArrowRight' || (k === ' ' && !onBtn)))) { e.preventDefault(); go(want + 1); }
+      else if (k === 'PageUp' || (!typing && k === 'ArrowLeft')) { e.preventDefault(); go(want - 1); }
+      else if (!typing && k === 'Home') { e.preventDefault(); go(0); }
+      else if (!typing && k === 'End') { e.preventDefault(); go(slides.length - 1); }
+      else if (!typing && (k === 'o' || k === 'O')) $('#b-toc').click();
+      else if (!typing && (k === 'f' || k === 'F')) fs.click();
+      else if (!typing && (k === 't' || k === 'T')) $('#b-theme').click();
+    });
+
+    // quick checks: click an option, see whether it is right and why
+    $$('.qc').forEach(q => { const bs = $$('.opts button', q), right = +q.dataset.a; bs.forEach((b, i) => b.addEventListener('click', () => { bs.forEach(x => x.classList.remove('ok', 'no')); b.classList.add(i === right ? 'ok' : 'no'); bs[right].classList.add('ok'); const w = $('.why', q); if (w) w.hidden = false; })); });
+
+    // Python blocks: grey comments and a Copy button
+    $$('.py').forEach(p => {
+      const pre = $('pre', p), src = pre.textContent;
+      pre.innerHTML = src.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])).replace(/(#[^\n]*)/g, '<span class="cm">$1</span>');
+      const b = document.createElement('button'); b.textContent = 'Copy'; b.addEventListener('click', () => { navigator.clipboard?.writeText(src).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }).catch(() => { getSelection().selectAllChildren(pre); }); }); p.append(b);
+    });
+
+    // links set once per deck (see LINKS at the top of the deck script)
+    $$('[data-link]').forEach(a => { const u = links[a.dataset.link], ok = u && (/^https?:/.test(u) || !self.claude); if (ok) a.href = u; else if (a.closest('.bar')) a.removeAttribute('href'); else a.hidden = true; });
+  }
+  return { track, slides, go, init, inst, get cur() { return cur; }, redraw: () => inst.get(slides[cur])?.redraw?.() };
+})();
+</script>
+<script>
+/* ==========================================================================
+   THIS DECK: Week 2, Monday. Image acquisition.
+   LINKS: paste addresses here. An empty string hides the link.
+   ========================================================================== */
+const LINKS = {
+  home: '../index.html',          // the course homepage, one folder up from decks/
+  notebook: '',                   // Colab or GitHub address of the Acquisition notebook
+  next: 'week02-wed.html'         // Wednesday's deck, in the same folder
+};
+
+/* ---------- title: a lens that shows the raw mosaic ---------- */
+DEMO.title = root => {
+  const cv = $('#ti-cv', root), c = cv.getContext('2d'), W = 480, H = 360, w = 160, h = 120;
+  const full = offscreen(W, H); drawScene(full.getContext('2d'), W, H);
+  const rgb = Scene.rgb(w, h), m = new Float32Array(w * h * 3), mos = offscreen(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ch = bayerCh(x, y), i = (y * w + x) * 3; m[i + ch] = rgb[i + ch]; }
+  putRGB(mos, m, w, h);
+  let px = W * .47, py = H * .7;
+  const draw = () => {
+    c.imageSmoothingEnabled = true; c.drawImage(full, 0, 0);
+    c.save(); c.beginPath(); c.arc(px, py, 80, 0, 7); c.clip(); c.imageSmoothingEnabled = false; c.drawImage(mos, 0, 0, W, H); c.restore();
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(px, py, 80, 0, 7); c.stroke();
+  };
+  pointer(cv, (x, y) => { px = x; py = y; draw(); }, true); draw();
+};
+
+/* ---------- the electromagnetic spectrum ---------- */
+DEMO.spectrum = root => {
+  const cv = $('#sp-cv', root), c = cv.getContext('2d'), W = 1500, H = 250, lv = Math.log10(4.3e-7), lr = Math.log10(7.8e-7);
+  const B = [
+    ['Gamma rays', -12, -11, 'PET and gamma cameras detect 511 keV photons leaving the body. Gamma-ray telescopes.'],
+    ['X-rays', -11, -8, 'Radiography and CT measure how much of each ray the body absorbs. Baggage scanners. X-ray astronomy.'],
+    ['Ultraviolet', -8, lv, 'Fluorescence microscopes excite dyes with ultraviolet or blue light. Chip lithography. Forensics.'],
+    ['Visible light', lv, lr, 'Cameras and eyes. About 0.43 µm (violet) to 0.78 µm (red): a sliver of the fifteen powers of ten on this axis.'],
+    ['Infrared', lr, -3, 'Near infrared: night vision and LiDAR (905 and 1550 nm). Thermal infrared, 8 to 14 µm: everything warm glows.'],
+    ['Microwaves', -3, 0, 'Radar and synthetic-aperture radar see through cloud, rain and darkness.'],
+    ['Radio waves', 0, 3, 'MRI listens to hydrogen nuclei: 64 MHz at 1.5 T, a wave 4.7 m long. Radio telescopes.']];
+  const X = l => 60 + (l + 12) / 15 * (W - 120);
+  const g = ui(root, draw);
+  function draw() {
+    const l = g('sp-l'), lam = 10 ** l, ink = css('--ink'), ink2 = css('--ink2'), ink3 = css('--ink3');
+    c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
+    B.forEach(([name, a, b], i) => {
+      if (i === 3) { for (let x = Math.floor(X(a)); x < X(b); x++) { const nm = 430 + (x - X(a)) / (X(b) - X(a)) * 350, [r, gg, bb] = wl2rgb(nm); c.fillStyle = `rgb(${r * 255},${gg * 255},${bb * 255})`; c.fillRect(x, 56, 1.5, 84); } }
+      else { c.fillStyle = css(i % 2 ? '--soft' : '--rule'); c.fillRect(X(a), 56, X(b) - X(a), 84); }
+    });
+    B.forEach(([name, a, b], i) => {
+      const on = l >= a && l < b || (i === 6 && l >= 3);
+      c.fillStyle = on ? ink : ink2; c.font = `${on ? 700 : 500} 25px Archivo, Arial, sans-serif`;
+      c.fillText(i === 3 ? 'Visible' : i ? name : 'Gamma', (X(a) + X(b)) / 2, i === 3 ? 30 : 98);
+      if (on) { $('#sp-band', root).textContent = name; $('#sp-use', root).textContent = B[i][3]; }
+    });
+    c.font = '500 23px Archivo, Arial, sans-serif'; c.fillStyle = ink3; c.strokeStyle = ink3; c.lineWidth = 2;
+    [[-12, '1 pm'], [-9, '1 nm'], [-6, '1 µm'], [-3, '1 mm'], [0, '1 m'], [3, '1 km']].forEach(([t, s]) => { c.beginPath(); c.moveTo(X(t), 140); c.lineTo(X(t), 156); c.stroke(); c.fillText(s, X(t), 178); });
+    c.fillText('wavelength (each step is a factor of ten)', W / 2, 222);
+    c.strokeStyle = c.fillStyle = css('--accent'); c.lineWidth = 4; c.beginPath(); c.moveTo(X(l), 46); c.lineTo(X(l), 150); c.stroke();
+    c.beginPath(); c.moveTo(X(l) - 11, 40); c.lineTo(X(l) + 11, 40); c.lineTo(X(l), 56); c.fill();
+    $('#sp-wl', root).textContent = si(lam, 'm'); $('#sp-f', root).textContent = si(2.998e8 / lam, 'Hz'); $('#sp-e', root).textContent = si(1.2398e-6 / lam, 'eV');
+  }
+  pointer(cv, x => { const e = $('#sp-l', root); e.value = clamp((x - 60) / (W - 120) * 15 - 12, -12, 3); draw(); });
+  draw(); return { redraw: draw };
+};
+
+/* ---------- f = i r + n ---------- */
+DEMO.formation = root => {
+  const w = 200, h = 150, r = Scene.lum(w, h), R = rng(7), I = new Float32Array(w * h), F = new Float32Array(w * h);
+  let lx = 62, ly = 52;
+  const g = ui(root, draw);
+  function draw() {
+    const amb = g('fo-amb'), sn = g('fo-noise');
+    for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) { const i = amb + 1.5 * Math.exp(-((x - lx) ** 2 + (y - ly) ** 2) / 5800); I[k] = i; F[k] = r[k] * i + sn * gauss(R); }
+    putGray($('#fo-i', root), I, w, h, 0, 1.7); putGray($('#fo-f', root), F, w, h, 0, 1.15);
+  }
+  putGray($('#fo-r', root), r, w, h);
+  pointer($('#fo-i', root), (x, y) => { lx = x; ly = y; draw(); }); draw();
+};
+
+/* ---------- CCD and CMOS readout ---------- */
+DEMO.sensor = root => {
+  const cv = $('#se-cv', root), c = cv.getContext('2d'), N = 6, S = 42, X0 = 44, Y0 = 42, OX = 470, OY = 78, OS = 34, RY = Y0 + N * S + 18;
+  const R = rng(5); let q, reg, out, phase, t, row, k, moved, nread;
+  const mode = seg($('#se-mode', root), reset);
+  function reset() {
+    q = []; for (let y = 0; y < N; y++) { q.push([]); for (let x = 0; x < N; x++) q[y].push(clamp(.12 + .85 * Math.exp(-((x - 3.3) ** 2 + (y - 2.1) ** 2) / 4.5) + .08 * (R() - .5), .05, 1)); }
+    reg = Array(N).fill(null); out = Array.from({ length: N }, () => Array(N).fill(null)); phase = 'idle'; t = row = k = moved = nread = 0; lp.stop(); stat(); draw();
+  }
+  function stat() { $('#se-n', root).textContent = nread + ' / 36'; $('#se-t', root).textContent = moved; }
+  function well(x, y, v, hl) {
+    c.strokeStyle = hl ? css('--accent') : css('--ink3'); c.lineWidth = hl ? 3 : 1.5; c.strokeRect(x + 3, y + 3, S - 6, S - 6);
+    if (v != null) { c.fillStyle = css('--accent'); c.globalAlpha = .85; const hh = (S - 10) * v; c.fillRect(x + 5, y + S - 5 - hh, S - 10, hh); c.globalAlpha = 1; }
+  }
+  function draw() {
+    const ink2 = css('--ink2'), ccd = mode() === 'ccd';
+    c.clearRect(0, 0, cv.width, cv.height); c.font = '600 19px Archivo, Arial, sans-serif'; c.fillStyle = ink2; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillText('sensor: charge in each photosite', X0, 30); c.fillText('image in memory', OX, OY - 14);
+    const dv = phase === 'v' ? t / .4 : 0, ds = phase === 's' ? t / .11 : 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      well(X0 + x * S, Y0 + y * S, null, !ccd && phase === 'c' && y === row);
+      if (q[y][x] != null) { const last = y === N - 1, yy = Y0 + y * S + dv * (last ? S + 18 : S); c.save(); if (!ccd) { c.beginPath(); c.rect(X0, Y0, N * S, N * S); c.clip(); } well(X0 + x * S, yy, q[y][x]); c.restore(); }
+    }
+    if (ccd) {
+      c.fillStyle = ink2; c.fillText('serial register', X0, RY + S + 24); c.fillText('amplifier', X0 + N * S + 8, RY - 10);
+      for (let x = 0; x < N; x++) { well(X0 + x * S, RY, null); if (reg[x] != null) well(X0 + x * S + ds * S, RY, reg[x]); }
+      c.fillStyle = css('--ink'); c.beginPath(); c.moveTo(X0 + N * S + 12, RY + 6); c.lineTo(X0 + N * S + 12, RY + S - 6); c.lineTo(X0 + N * S + 48, RY + S / 2); c.fill();
+      c.strokeStyle = css('--ink3'); c.lineWidth = 2; c.beginPath(); c.moveTo(X0 + N * S + 48, RY + S / 2); c.lineTo(OX + 60, RY + S / 2); c.lineTo(OX + 60, OY + N * OS + 10); c.stroke();
+    } else {
+      c.fillStyle = ink2; c.fillText('column amplifiers', X0, RY + S + 24);
+      for (let x = 0; x < N; x++) { c.fillStyle = css('--ink'); const cx = X0 + x * S + S / 2; c.beginPath(); c.moveTo(cx - 12, RY + 4); c.lineTo(cx + 12, RY + 4); c.lineTo(cx, RY + 28); c.fill();
+        if (phase === 'c') { c.fillStyle = css('--accent'); c.beginPath(); c.arc(cx, lerp(Y0 + row * S + S / 2, RY, clamp(t / .45, 0, 1)), 6, 0, 7); c.fill(); } }
+      c.strokeStyle = css('--ink3'); c.lineWidth = 2; c.beginPath(); c.moveTo(X0 + N * S, RY + 28); c.lineTo(OX + 60, RY + 28); c.lineTo(OX + 60, OY + N * OS + 10); c.stroke();
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = out[y][x]; c.fillStyle = v == null ? css('--soft') : `rgb(${v * 255},${v * 255},${v * 255})`; c.fillRect(OX + x * OS, OY + y * OS, OS - 2, OS - 2); }
+  }
+  const lp = loop(dt => {
+    t += dt;
+    if (mode() === 'ccd') {
+      if (phase === 'v' && t >= .4) { moved += q.flat().filter(v => v != null).length; reg = q[N - 1].slice(); for (let y = N - 1; y > 0; y--) q[y] = q[y - 1]; q[0] = Array(N).fill(null); phase = 's'; t = 0; k = 0; }
+      else if (phase === 's' && t >= .11) { t = 0; out[N - 1 - row][N - 1 - k] = reg[N - 1]; nread++; moved += reg.filter(v => v != null).length; for (let x = N - 1; x > 0; x--) reg[x] = reg[x - 1]; reg[0] = null; k++; if (k === N) { row++; phase = row === N ? 'done' : 'v'; } }
+    } else if (phase === 'c' && t >= .45) { t = 0; for (let x = 0; x < N; x++) out[row][x] = q[row][x]; nread += N; row++; if (row === N) phase = 'done'; }
+    stat(); draw(); if (phase === 'done') lp.stop();
+  });
+  $('#se-go', root).addEventListener('click', () => { reset(); phase = mode() === 'ccd' ? 'v' : 'c'; lp.start(); });
+  reset(); let ran = false;
+  return { start() { if (!ran && !RM) { ran = true; $('#se-go', root).click(); } }, stop: () => lp.stop(), redraw: draw };
+};
+
+/* ---------- photon noise ---------- */
+DEMO.photons = root => {
+  const w = 120, h = 90, L = Scene.lum(w, h), lin = L.map(s2l), R = rng(11), o = new Float32Array(w * h), cv = $('#ph-cv', root);
+  const g = ui(root, () => { lab(); draw(); });
+  const fmt = s => (s < 10 ? s.toFixed(1) : Math.round(s)) + ' (' + Math.round(20 * Math.log10(s)) + ' dB)';
+  function lab() { const N = 10 ** g('ph-n'); $('#ph-no', root).textContent = N < 10 ? N.toFixed(1) : Math.round(N); $('#ph-snr', root).textContent = fmt(Math.sqrt(N)); $('#ph-mid', root).textContent = fmt(Math.sqrt(N * .18)); }
+  function draw() { const N = 10 ** g('ph-n'); for (let i = 0; i < w * h; i++) o[i] = l2s(Math.min(1, poisson(R, N * lin[i]) / N)); putGray(cv, o, w, h); }
+  let acc = 0; const lp = loop(dt => { acc += dt; if (acc > .14) { acc = 0; draw(); } });
+  lab(); draw();
+  return { start: () => { if (!RM) lp.start(); }, stop: () => lp.stop() };
+};
+
+/* ---------- sampling and aliasing ---------- */
+DEMO.sampling = root => {
+  const W = 512, H = 384, cv = $('#sa-cv', root), c = cv.getContext('2d'), NS = [512, 256, 128, 96, 64, 48, 32, 16], tmp = offscreen(1, 1);
+  const scene = Scene.rgb(W, H), zone = new Float32Array(W * H * 3);
+  for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = (x - W / 2) / W, dy = (y - H / 2) / W, v = .5 + .5 * Math.cos(Math.PI * 200 * (dx * dx + dy * dy)); zone[k++] = v; zone[k++] = v; zone[k++] = v; }
+  const src = seg($('#sa-src', root), draw), g = ui(root, draw);
+  function draw() {
+    const n = NS[g('sa-n')], m = n * 3 / 4, s = W / n, a = src() === 'zone' ? zone : scene, o = new Float32Array(n * m * 3), aa = g('sa-aa');
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const x0 = Math.floor(i * s), x1 = Math.max(x0 + 1, Math.floor((i + 1) * s)), y0 = Math.floor(j * s), y1 = Math.max(y0 + 1, Math.floor((j + 1) * s)), p = (j * n + i) * 3;
+      if (aa) { let r = 0, gg = 0, b = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const q = (y * W + x) * 3; r += a[q]; gg += a[q + 1]; b += a[q + 2]; } const cnt = (x1 - x0) * (y1 - y0); o[p] = r / cnt; o[p + 1] = gg / cnt; o[p + 2] = b / cnt; }
+      else { const q = (Math.min(H - 1, Math.floor((j + .5) * s)) * W + Math.min(W - 1, Math.floor((i + .5) * s))) * 3; o[p] = a[q]; o[p + 1] = a[q + 1]; o[p + 2] = a[q + 2]; }
+    }
+    putRGB(tmp, o, n, m); c.imageSmoothingEnabled = false; c.drawImage(tmp, 0, 0, W, H);
+    $('#sa-out', root).textContent = n + ' × ' + m;
+  }
+  draw();
+};
+
+/* ---------- quantization ---------- */
+DEMO.quantization = root => {
+  const w = 256, h = 192, L = Scene.lum(w, h), cv = $('#qu-cv', root), R = rng(3), nz = Float32Array.from({ length: w * h }, () => R() - .5), q = new Float32Array(w * h);
+  let col = 14; const g = ui(root, draw);
+  function draw() {
+    const k = g('qu-b'), n = 2 ** k, d = g('qu-d');
+    for (let i = 0; i < w * h; i++) q[i] = clamp(Math.round(L[i] * (n - 1) + (d ? nz[i] : 0)), 0, n - 1) / (n - 1);
+    putGray(cv, q, w, h); const c = cv.getContext('2d'); c.fillStyle = 'rgba(255,70,70,.9)'; c.fillRect(col, 0, 1, h);
+    const a = [], b = []; for (let y = 0; y < h; y++) { a.push([y, L[y * w + col]]); b.push([y, q[y * w + col]]); }
+    plot($('#qu-plot', root), { w: 700, h: 520, x: [0, h - 1], y: [0, 1], xt: [0, 48, 96, 144, 191], yt: [0, .25, .5, .75, 1], yf: v => Math.round(v * 255), xl: 'row, down the red line', yl: 'intensity', fs: 26,
+      series: [{ d: a, c: '--ink3', w: 3, lg: [8, .2], name: 'scene' }, { d: b, c: '--accent', w: 4, step: true, lg: [8, .08], name: 'stored' }] });
+    $('#qu-lv', root).textContent = n; $('#qu-kb', root).textContent = (w * h * k / 8 / 1024).toFixed(0) + ' KB';
+  }
+  pointer(cv, x => { col = clamp(Math.round(x), 0, w - 1); draw(); }); draw();
+  return { redraw: draw };
+};
+
+/* ---------- an image is an array ---------- */
+DEMO.arrays = root => {
+  const w = 64, h = 48, Z = 6, rgb = Scene.rgb(w, h), cv = $('#ar-cv', root), c = cv.getContext('2d'), tmp = offscreen(w, h), tb = $('#ar-tb', root);
+  putRGB(tmp, rgb, w, h); let sx = 31, sy = 20;
+  const v = (x, y, ch) => Math.round(rgb[(y * w + x) * 3 + ch] * 255);
+  function draw() {
+    c.imageSmoothingEnabled = false; c.drawImage(tmp, 0, 0, w * Z, h * Z);
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect((sx - 3) * Z, (sy - 3) * Z, 7 * Z, 7 * Z); c.strokeStyle = '#ff3b3b'; c.strokeRect(sx * Z, sy * Z, Z, Z);
+    let s = ''; for (let j = -3; j <= 3; j++) { s += '<tr>'; for (let i = -3; i <= 3; i++) { const x = clamp(sx + i, 0, w - 1), y = clamp(sy + j, 0, h - 1); s += `<td class="n"${i || j ? '' : ' style="font-weight:800;color:var(--accent)"'}>${v(x, y, 1)}</td>`; } s += '</tr>'; }
+    tb.innerHTML = s;
+    $('#ar-rd', root).textContent = `img[${sy}, ${sx}] = [${v(sx, sy, 0)} ${v(sx, sy, 1)} ${v(sx, sy, 2)}]`;
+  }
+  pointer(cv, (x, y) => { sx = clamp(Math.floor(x / Z), 0, w - 1); sy = clamp(Math.floor(y / Z), 0, h - 1); draw(); }, true); draw();
+};
+
+/* ---------- the Bayer mosaic ---------- */
+DEMO.colour = root => {
+  const w = 160, h = 120, rgb = Scene.rgb(w, h), cv = $('#co-cv', root), zc = $('#co-zoom', root), z = zc.getContext('2d'), o = new Float32Array(w * h * 3), ZW = 16, ZH = 12, S = 22;
+  let cx = 80, cy = 104; const view = seg($('#co-view', root), draw), P = [[1, .25, .25], [.25, .9, .35], [.3, .45, 1]];
+  function px(x, y, v) {   // colour shown for sensor pixel (x, y) in view v
+    const i = (y * w + x) * 3, ch = bayerCh(x, y), a = rgb[i + ch];
+    if (v === 'scene') return [rgb[i], rgb[i + 1], rgb[i + 2]];
+    if (v === 'filters') return P[ch];
+    if (v === 'raw') return [a, a, a];
+    return [ch === 0 ? a : 0, ch === 1 ? a : 0, ch === 2 ? a : 0];
+  }
+  function draw() {
+    const v = view();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = px(x, y, v), i = (y * w + x) * 3; o[i] = p[0]; o[i + 1] = p[1]; o[i + 2] = p[2]; }
+    putRGB(cv, o, w, h);
+    const x0 = clamp(cx - ZW / 2, 0, w - ZW), y0 = clamp(cy - ZH / 2, 0, h - ZH), c = cv.getContext('2d');
+    c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(x0 - .5, y0 - .5, ZW + 1, ZH + 1);
+    z.font = '700 13px Archivo, Arial, sans-serif'; z.textAlign = 'center'; z.textBaseline = 'middle';
+    for (let j = 0; j < ZH; j++) for (let i = 0; i < ZW; i++) {
+      const x = x0 + i, y = y0 + j, p = px(x, y, v); z.fillStyle = `rgb(${p[0] * 255},${p[1] * 255},${p[2] * 255})`; z.fillRect(i * S, j * S, S, S);
+      if (v !== 'scene') { z.fillStyle = luma(...p) > .45 ? '#000' : '#fff'; z.fillText('RGB'[bayerCh(x, y)], i * S + S / 2, j * S + S / 2 + 1); }
+    }
+    z.strokeStyle = 'rgba(0,0,0,.35)'; z.lineWidth = 1; for (let i = 1; i < ZW; i++) { z.beginPath(); z.moveTo(i * S + .5, 0); z.lineTo(i * S + .5, ZH * S); z.stroke(); } for (let j = 1; j < ZH; j++) { z.beginPath(); z.moveTo(0, j * S + .5); z.lineTo(ZW * S, j * S + .5); z.stroke(); }
+  }
+  pointer(cv, (x, y) => { cx = Math.round(x); cy = Math.round(y); draw(); }, true); draw();
+};
+
+/* ---------- demosaicing ---------- */
+DEMO.demosaic = root => {
+  const w = 384, h = 288, orig = Scene.rgb(w, h), R = demosaic(orig, w, h), cv = $('#de-cv', root), zc = $('#de-zoom', root), ZW = 64, ZH = 48;
+  R.orig = orig; R.err = orig.map((v, i) => clamp(.5 + 4 * (R.bil[i] - v), 0, 1));
+  ['near', 'bil', 'edge'].forEach((k, i) => $('#de-p' + (i + 1), root).textContent = psnr(R[k], orig).toFixed(1) + ' dB');
+  let cx = 192, cy = 250; const m = seg($('#de-m', root), draw);
+  function draw() {
+    const a = R[m()]; putRGB(cv, a, w, h);
+    const x0 = clamp(cx - ZW / 2, 0, w - ZW), y0 = clamp(cy - ZH / 2, 0, h - ZH), z = new Float32Array(ZW * ZH * 3);
+    for (let j = 0; j < ZH; j++) for (let i = 0; i < ZW; i++) for (let k = 0; k < 3; k++) z[(j * ZW + i) * 3 + k] = a[((y0 + j) * w + x0 + i) * 3 + k];
+    putRGB(zc, z, ZW, ZH);
+    const c = cv.getContext('2d'); c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(x0 - .5, y0 - .5, ZW + 1, ZH + 1);
+  }
+  pointer(cv, (x, y) => { cx = Math.round(x); cy = Math.round(y); draw(); }, true); draw();
+};
+
+/* ---------- Bayer grid and cone mosaic ---------- */
+DEMO['retina-vs-bayer'] = root => {
+  const b = $('#re-bayer', root).getContext('2d'), cc = $('#re-cone', root).getContext('2d'), R = rng(21), COL = ['#e2553f', '#3fae5a', '#4a6cf0'], S = 20;
+  b.fillStyle = '#11141b'; b.fillRect(0, 0, 320, 320);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { b.fillStyle = COL[bayerCh(x, y)]; b.fillRect(x * S + 1, y * S + 1, S - 2, S - 2); }
+  const cones = []; for (let j = 0; j < 30; j++) for (let i = 0; i < 26; i++) cones.push([i * 12.6 + (j & 1) * 6.3 + (R() - .5) * 3.4, j * 11 + (R() - .5) * 3.4, R(), R()]);
+  const g = ui(root, draw);
+  function draw() {
+    const pl = g('re-lm') / (1 + g('re-lm')), n = [0, 0, 0]; cc.fillStyle = '#11141b'; cc.fillRect(0, 0, 320, 320);
+    for (const [x, y, u, v] of cones) { if (x < 4 || y < 4 || x > 316 || y > 316) continue; const centre = Math.hypot(x - 160, y - 160) < 46, t = (!centre && u < .07) ? 2 : (v < pl ? 0 : 1); n[t]++; cc.fillStyle = COL[t]; cc.beginPath(); cc.arc(x, y, 5.1, 0, 7); cc.fill(); }
+    const s = n[0] + n[1] + n[2], pc = k => Math.round(n[k] / s * 100) + '%';
+    $('#re-cap', root).textContent = `Cone mosaic: irregular, ${pc(0)} L, ${pc(1)} M, ${pc(2)} S`;
+  }
+  draw();
+};
+
+/* ---------- SLR and mirrorless light paths ---------- */
+DEMO.feedback = root => {
+  const svg = $('#fb-svg', root), T = (x, y, s, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-family="Archivo,Arial,sans-serif" font-size="15" font-weight="600" fill="var(--ink2)">${s}</text>`;
+  const lens = '<rect x="110" y="150" width="140" height="110" rx="8" fill="var(--soft)" stroke="var(--ink3)" stroke-width="2"/><ellipse cx="140" cy="205" rx="10" ry="46" fill="var(--blue)" opacity=".35"/><ellipse cx="196" cy="205" rx="8" ry="40" fill="var(--blue)" opacity=".35"/>' + T(180, 282, 'lens');
+  const eye = (x, y) => `<path d="M${x - 20},${y} Q${x},${y - 16} ${x + 20},${y} Q${x},${y + 16} ${x - 20},${y}Z" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="6" fill="var(--ink)"/>`;
+  const ray = p => `<polyline points="${p}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round"/>`;
+  const CAP = { frame: 'Framing: the mirror sends the lens image up to the viewfinder. The sensor sees nothing yet.', expose: 'Exposing: the mirror swings up, the shutter opens, and the viewfinder goes dark.', ml: 'Mirrorless: no mirror and no prism. The live sensor signal feeds the electronic viewfinder and the screen.' };
+  const mode = seg($('#fb-mode', root), draw);
+  function draw() {
+    const m = mode(); let s = '';
+    if (m !== 'ml') {
+      s += '<rect x="250" y="95" width="280" height="200" rx="14" fill="var(--soft)" stroke="var(--ink3)" stroke-width="2"/><polygon points="332,96 348,50 440,50 456,96" fill="var(--soft)" stroke="var(--ink3)" stroke-width="2"/>' + lens;
+      s += '<polygon points="345,146 435,146 448,104 395,62 340,104" fill="var(--blue)" opacity=".22"/><line x1="345" y1="150" x2="435" y2="150" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="5 4"/>';
+      s += '<rect x="500" y="106" width="34" height="28" rx="3" fill="var(--panel)" stroke="var(--ink3)" stroke-width="2"/>' + eye(585, 120);
+      s += '<rect x="486" y="155" width="10" height="100" fill="var(--accent)"/>' + T(491, 276, 'sensor') + T(394, 38, 'prism') + T(585, 152, 'viewfinder');
+      if (m === 'frame') s += '<rect x="472" y="155" width="5" height="100" fill="var(--ink)"/><line x1="355" y1="245" x2="435" y2="165" stroke="var(--ink)" stroke-width="5"/>' + T(352, 268, 'mirror') + T(452, 276, 'shutter', 'end') + ray('30,205 395,205 395,150 410,78 354,112 560,120');
+      else s += '<rect x="472" y="155" width="5" height="18" fill="var(--ink)"/><rect x="472" y="237" width="5" height="18" fill="var(--ink)"/><line x1="322" y1="165" x2="435" y2="165" stroke="var(--ink)" stroke-width="5"/>' + T(378, 186, 'mirror up') + ray('30,205 486,205');
+    } else {
+      s += '<rect x="250" y="110" width="190" height="180" rx="14" fill="var(--soft)" stroke="var(--ink3)" stroke-width="2"/>' + lens;
+      s += '<rect x="292" y="155" width="10" height="100" fill="var(--accent)"/>' + T(297, 276, 'sensor') + ray('30,205 292,205');
+      s += '<rect x="336" y="190" width="46" height="32" rx="4" fill="var(--ink)"/>' + T(359, 242, 'processor');
+      s += '<rect x="372" y="122" width="56" height="26" rx="3" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/>' + T(400, 140, 'EVF') + '<rect x="428" y="160" width="7" height="110" fill="var(--blue)"/>' + T(448, 220, 'screen', 'start') + eye(490, 135);
+      s += '<polyline points="302,205 336,205" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="6 4"/><polyline points="359,190 359,135 372,135" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="6 4"/><polyline points="382,206 428,206" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="6 4"/>';
+    }
+    s += T(30, 190, 'light', 'start');
+    svg.innerHTML = s; $('#fb-cap', root).textContent = CAP[m];
+  }
+  draw();
+};
+
+DEMO['hdr-problem'] = root => {
+  const { w, h } = HDR, n = w * h, rad = HDR.rad, cv = $('#h1-cv', root), hc = $('#h1-hist', root), g = ui(root, draw);
+  const L = Float32Array.from({ length: n }, (_, p) => luma(rad[3 * p], rad[3 * p + 1], rad[3 * p + 2])).sort(), stops = Math.log2(L[Math.floor(n * .998)] / L[Math.floor(n * .002)]);
+  $('#h1-dr', root).textContent = Math.round(stops) + ' stops (' + Math.round(2 ** stops / 1000) + ',000 : 1)';
+  function draw() {
+    const ev = g('h1-ev'), im = HDR.capture(ev, rng(2)), bins = new Float32Array(32); let lo = 0, hi = 0;
+    putRGB(cv, im, w, h);
+    for (let p = 0; p < n; p++) { const v = luma(im[3 * p], im[3 * p + 1], im[3 * p + 2]); bins[Math.min(31, Math.floor(v * 32))]++; if (v <= 3 / 255) lo++; if (v >= 252 / 255) hi++; }
+    const P = plot(hc, { w: 420, h: 330, x: [0, 32], y: [0, 1], xt: [0, 32], xf: t => t ? 'white' : 'black', xl: 'stored value', ml: 50, mr: 50, fs: 24 }), mx = Math.max(...bins);
+    bins.forEach((b, i) => { P.c.fillStyle = css(i === 0 || i === 31 ? '--accent' : '--ink3'); const y = P.Y(Math.sqrt(b / mx)); P.c.fillRect(P.X(i) + 1, y, P.X(i + 1) - P.X(i) - 2, P.Y(0) - y); });
+    $('#h1-evo', root).textContent = (ev > 0 ? '+' : '') + ev + ' stops'; $('#h1-lo', root).textContent = Math.round(lo / n * 100) + '%'; $('#h1-hi', root).textContent = Math.round(hi / n * 100) + '%';
+  }
+  draw(); return { redraw: draw };
+};
+
+DEMO['hdr-merge'] = root => {
+  const { w, h } = HDR, n = w * h, EV = [-9.5, -6, -2.5, 1, 4.5], R = rng(9), caps = EV.map(e => HDR.capture(e, R)), cv = $('#h2-cv', root);
+  const COL = [[13, 47, 122], [42, 98, 196], [88, 160, 232], [156, 202, 245], [227, 240, 252]], row = $('#h2-row', root);
+  caps.forEach((cp, j) => { const f = document.createElement('div'), k = document.createElement('canvas'); f.className = 'fig'; k.style.cssText = `width:5.6em;border:.22em solid rgb(${COL[j]})`; putRGB(k, cp, w, h); f.append(k, (EV[j] > 0 ? '+' : '') + EV[j] + ' stops'); row.append(f); });
+  // weight: a hat that distrusts values near black and white, times gain squared (a longer exposure has less noise)
+  const M = new Float32Array(n * 3), best = new Uint8Array(n), G = EV.map(e => 2.2 * 2 ** e), wt = (z, j) => z >= .985 ? 0 : Math.max(1e-4, 1 - Math.abs(2 * z - 1)) * G[j] * G[j];
+  for (let p = 0; p < n; p++) { let bw = -1;
+    for (let k = 0; k < 3; k++) { let num = 0, den = 0; for (let j = 0; j < 5; j++) { const z = caps[j][3 * p + k], q = wt(z, j); num += q * s2l(z) / G[j]; den += q; } M[3 * p + k] = den ? num / den : 1 / G[0]; }
+    for (let j = 0; j < 5; j++) { const q = wt(luma(caps[j][3 * p], caps[j][3 * p + 1], caps[j][3 * p + 2]), j); if (q > bw) { bw = q; best[p] = j; } } }
+  let logsum = 0, mx = 0; const Lw = new Float32Array(n);
+  for (let p = 0; p < n; p++) { Lw[p] = .2126 * M[3 * p] + .7152 * M[3 * p + 1] + .0722 * M[3 * p + 2]; logsum += Math.log(1e-4 + Lw[p]); mx = Math.max(mx, M[3 * p], M[3 * p + 1], M[3 * p + 2]); }
+  const avg = Math.exp(logsum / n), op = seg($('#h2-op', root), draw), g = ui(root, draw), o = new Float32Array(n * 3);
+  // local operator: split log luminance into a smooth base and fine detail, compress only the base
+  const logL = Lw.map(v => Math.log(1e-4 + v)), base = bblur(logL, w, h, 7); let b0 = 1e9, b1 = -1e9; for (let p = 0; p < n; p++) { b0 = Math.min(b0, base[p]); b1 = Math.max(b1, base[p]); }
+  function draw() {
+    const m = op(), key = g('h2-key');
+    for (let p = 0; p < n; p++) for (let k = 0; k < 3; k++) {
+      if (m === 'src') o[3 * p + k] = COL[best[p]][k] / 255;
+      else if (m === 'lin') o[3 * p + k] = l2s(M[3 * p + k] / mx);
+      else if (m === 'rein') { const Ls = key * Lw[p] / avg; o[3 * p + k] = l2s(clamp(M[3 * p + k] / (Lw[p] + 1e-9) * Ls / (1 + Ls), 0, 1)); }
+      else { const Ld = Math.exp((base[p] - b1) * Math.log(16) / (b1 - b0) + (logL[p] - base[p])) * key * 3.4; o[3 * p + k] = l2s(clamp((M[3 * p + k] / (Lw[p] + 1e-9)) ** .85 * Ld, 0, 1)); }
+    }
+    putRGB(cv, o, w, h);
+  }
+  draw();
+};
+
+/* ---------- a telephoto lens in a thin phone ---------- */
+DEMO.periscope = root => {
+  const svg = $('#pe-svg', root), MM = 6, g = ui(root, draw);
+  const T = (x, y, s, a = 'middle', col = 'var(--ink2)') => `<text x="${x}" y="${y}" text-anchor="${a}" font-family="Archivo,Arial,sans-serif" font-size="15" font-weight="600" fill="${col}">${s}</text>`;
+  function draw() {
+    const eq = g('pe-f'), f = eq / 7.5, fov = 2 * Math.atan(18 / eq) * 180 / Math.PI, fits = f <= 8, top = 248 - f * MM, hw = Math.tan(fov * Math.PI / 360) * 105;
+    let s = `<rect x="30" y="200" width="580" height="48" rx="8" fill="var(--soft)" stroke="var(--ink3)" stroke-width="2"/>` + T(600, 229, '8 mm thick', 'end');
+    s += `<rect x="88" y="${Math.max(top, 200)}" width="44" height="${248 - Math.max(top, 200)}" fill="var(--blue)" opacity=".4"/>`;
+    if (!fits) s += `<rect x="88" y="${top}" width="44" height="${200 - top}" fill="var(--red)" opacity=".6"/>` + T(140, top + 16, 'sticks out ' + (f - 8).toFixed(0) + ' mm', 'start', 'var(--red)');
+    s += `<rect x="88" y="244" width="44" height="4" fill="var(--accent)"/>` + T(110, 270, 'straight lens');
+    s += `<polygon points="262,204 296,204 296,244" fill="var(--blue)" opacity=".75"/><rect x="296" y="208" width="${f * MM}" height="32" fill="var(--blue)" opacity=".4"/><rect x="${296 + f * MM}" y="204" width="4" height="40" fill="var(--accent)"/>`;
+    s += `<polyline points="282,120 282,224 ${296 + f * MM},224" fill="none" stroke="var(--accent)" stroke-width="3"/>` + T(282, 110, 'light') + T(272, 192, 'prism', 'end') + T(Math.max(300, 296 + f * MM / 2), 270, 'folded lens') + T(296 + f * MM + 4, 192, 'sensor', 'start');
+    s += `<polygon points="520,140 ${520 - hw},35 ${520 + hw},35" fill="var(--accent)" opacity=".22"/><circle cx="520" cy="140" r="5" fill="var(--accent)"/>` + T(520, 163, 'field of view ' + fov.toFixed(0) + '°');
+    svg.innerHTML = s;
+    $('#pe-fov', root).textContent = fov.toFixed(1) + '°'; $('#pe-real', root).textContent = f.toFixed(1) + ' mm';
+    $('#pe-fit', root).innerHTML = fits ? '<b>Fits upright</b>' : '<b>Too long to stand upright: fold it</b>';
+  }
+  draw();
+};
+
+/* ---------- focus stacking ---------- */
+DEMO.computational = root => {
+  const w = 300, h = 200, n = w * h, cv = $('#cs-cv', root), D = [1, .5, .12], R = rng(8);
+  const layer = fn => { const k = offscreen(w, h), c = k.getContext('2d', { willReadFrequently: true }); c.textAlign = 'center'; c.textBaseline = 'middle'; fn(c); const d = c.getImageData(0, 0, w, h).data, ch = [0, 1, 2, 3].map(() => new Float32Array(n)); for (let p = 0; p < n; p++) { const a = d[4 * p + 3] / 255; ch[0][p] = d[4 * p] / 255 * a; ch[1][p] = d[4 * p + 1] / 255 * a; ch[2][p] = d[4 * p + 2] / 255 * a; ch[3][p] = a; } return ch; };
+  const far = c => {
+    let g = c.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, '#7fb6ee'); g.addColorStop(1, '#e6f2fb'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#6d8caf'; c.beginPath(); c.moveTo(0, 125); c.lineTo(60, 55); c.lineTo(110, 105); c.lineTo(165, 40); c.lineTo(240, 110); c.lineTo(300, 70); c.lineTo(300, 130); c.lineTo(0, 130); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(165, 40); c.lineTo(152, 56); c.lineTo(162, 53); c.lineTo(170, 60); c.lineTo(180, 54); c.fill(); c.beginPath(); c.moveTo(60, 55); c.lineTo(50, 68); c.lineTo(60, 65); c.lineTo(70, 68); c.fill();
+    c.fillStyle = '#9db878'; c.fillRect(0, 124, w, 76); c.fillStyle = '#2f5a35'; for (let x = 0; x < w; x += 5) { const hh = 7 + R() * 7; c.beginPath(); c.moveTo(x, 126); c.lineTo(x + 2.5, 126 - hh); c.lineTo(x + 5, 126); c.fill(); }
+    c.fillStyle = '#fff'; c.fillRect(196, 78, 58, 24); c.strokeStyle = '#333'; c.lineWidth = 1.5; c.strokeRect(196, 78, 58, 24); c.fillStyle = '#222'; c.fillRect(223, 102, 3, 24); c.font = '800 17px Archivo, Arial, sans-serif'; c.fillText('FAR', 225, 91);
+  };
+  const mid = c => {
+    c.fillStyle = '#6a4a2c'; c.fillRect(196, 80, 12, 80);
+    for (let i = 0; i < 90; i++) { const a = R() * 7, r = Math.sqrt(R()) * 40; c.fillStyle = ['#2f7d32', '#3f9a3c', '#256b2a', '#58ad46'][i % 4]; c.beginPath(); c.arc(202 + r * Math.cos(a), 62 + r * Math.sin(a) * .8, 7, 0, 7); c.fill(); }
+    c.fillStyle = '#555'; c.fillRect(84, 92, 4, 70); c.fillStyle = '#fff'; c.fillRect(58, 70, 56, 26); c.strokeStyle = '#c8283c'; c.lineWidth = 3; c.strokeRect(58, 70, 56, 26); c.fillStyle = '#c8283c'; c.font = '800 18px Archivo, Arial, sans-serif'; c.fillText('MID', 86, 84);
+  };
+  const near = c => {
+    c.fillStyle = '#2c6f2b'; for (let x = -4; x < w; x += 4) { const hh = 14 + R() * 22; c.beginPath(); c.moveTo(x, h); c.lineTo(x + 2 + (R() - .5) * 8, h - hh); c.lineTo(x + 5, h); c.fill(); }
+    [[150, 160, '#e84a8a'], [185, 172, '#f2c230'], [252, 158, '#7a5cf0'], [280, 176, '#e8573f'], [120, 178, '#ffffff']].forEach(([x, y, col]) => { c.strokeStyle = '#2c6f2b'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, h); c.lineTo(x, y); c.stroke(); c.fillStyle = col; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(x + 8 * Math.cos(k * Math.PI / 3), y + 8 * Math.sin(k * Math.PI / 3), 5.5, 0, 7); c.fill(); } c.fillStyle = '#5a3a12'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); });
+    c.fillStyle = '#8a6238'; c.fillRect(34, 150, 5, 50); c.fillStyle = '#f3e6c4'; c.fillRect(8, 128, 58, 26); c.strokeStyle = '#5a3a12'; c.lineWidth = 2; c.strokeRect(8, 128, 58, 26); c.fillStyle = '#3a2408'; c.font = '800 16px Archivo, Arial, sans-serif'; c.fillText('NEAR', 37, 142);
+  };
+  const LY = [far, mid, near].map(layer);
+  function shot(F, fn) {
+    const o = new Float32Array(n * 3);
+    LY.forEach((ch, i) => { const b = ch.map(a => bblur(a, w, h, 9 * (1.8 / fn) * Math.abs(F - D[i]))); for (let p = 0; p < n; p++) { const a = b[3][p]; for (let k = 0; k < 3; k++) o[3 * p + k] = b[k][p] + o[3 * p + k] * (1 - a); } });
+    return o;
+  }
+  let stack = null, sfn = 0; const TINT = [[.15, .49, .88], [0, .72, .58], [.96, .45, .19]];
+  function build(fn) {
+    const shots = D.map(d => shot(d, fn)), S = shots.map((s, j) => { const L = toLum(s), e = new Float32Array(n); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = y * w + x; e[p] = Math.abs(4 * L[p] - L[p - 1] - L[p + 1] - L[p - w] - L[p + w]); } const b = bblur(e, w, h, 4); if (j === 0) for (let p = 0; p < n; p++) b[p] += 2e-3; return b; });
+    const res = new Float32Array(n * 3), mask = new Float32Array(n * 3);
+    for (let p = 0; p < n; p++) { let j = 0; if (S[1][p] > S[j][p]) j = 1; if (S[2][p] > S[j][p]) j = 2; for (let k = 0; k < 3; k++) { res[3 * p + k] = shots[j][3 * p + k]; mask[3 * p + k] = .45 * shots[j][3 * p + k] + .55 * TINT[j][k]; } }
+    stack = { res, mask }; sfn = fn;
+  }
+  const view = seg($('#cs-view', root), draw), g = ui(root, draw);
+  function draw() {
+    const F = g('cs-f'), fn = 16 * (1.8 / 16) ** g('cs-a'), v = view();
+    $('#cs-fo', root).textContent = F < .3 ? 'near' : F < .75 ? 'middle' : 'far'; $('#cs-ao', root).textContent = 'f/' + fn.toFixed(1);
+    if (v === 'single') return putRGB(cv, shot(F, fn), w, h);
+    if (!stack || Math.abs(sfn - fn) > 1e-6) build(fn);
+    putRGB(cv, v === 'stack' ? stack.res : stack.mask, w, h);
+  }
+  draw();
+};
+
+/* ---------- shutter time: blur or noise ---------- */
+DEMO['motion-blur'] = root => {
+  const W = 320, H = 240, n = W * H, cv = $('#mb-cv', root), TS = [2000, 1000, 500, 250, 125, 60, 30, 15, 8], R = rng(31), K = 18;
+  const LUT = Float32Array.from({ length: 256 }, (_, i) => s2l(i / 255)), wheel = offscreen(200, 200), bg = offscreen(W, H), tmp = offscreen(W, H), tc = tmp.getContext('2d', { willReadFrequently: true });
+  { const c = wheel.getContext('2d'), col = ['#e23b3b', '#f6f3ea', '#2a62d8', '#f6c61f']; c.translate(100, 100);
+    for (let i = 0; i < 12; i++) { c.fillStyle = col[i % 4]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 96, i * Math.PI / 6, (i + 1) * Math.PI / 6 + .01); c.fill(); }
+    c.strokeStyle = '#1b1b1b'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 96, 0, 7); c.stroke(); c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = '800 24px Archivo, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CV', 0, 1);
+    c.fillStyle = '#1b1b1b'; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(74 * Math.cos(i * Math.PI / 6 + .26), 74 * Math.sin(i * Math.PI / 6 + .26), 5, 0, 7); c.fill(); } }
+  { const c = bg.getContext('2d'); c.fillStyle = '#9aa3ad'; c.fillRect(0, 0, W, H); for (let y = 0; y < 8; y++) for (let x = 0; x < 11; x++) { c.fillStyle = (x + y) % 2 ? '#7c8791' : '#b4bcc4'; c.fillRect(x * 30, y * 30, 30, 30); } c.fillStyle = '#1b1b1b'; c.font = '700 15px Archivo, Arial, sans-serif'; c.fillText('still background', 8, 232); }
+  const g = ui(root, draw);
+  function draw() {
+    const t = 1 / TS[g('mb-t')], lv = g('mb-l'), sweep = g('mb-w') * 2 * Math.PI * t, acc = new Float32Array(n * 3), N = 2e4 * 10 ** lv * t;
+    for (let k = 0; k < K; k++) { tc.drawImage(bg, 0, 0); tc.save(); tc.translate(160, 116); tc.rotate(sweep * (k / (K - 1) - .5)); tc.drawImage(wheel, -100, -100); tc.restore(); const d = tc.getImageData(0, 0, W, H).data; for (let p = 0; p < n; p++) { acc[3 * p] += LUT[d[4 * p]]; acc[3 * p + 1] += LUT[d[4 * p + 1]]; acc[3 * p + 2] += LUT[d[4 * p + 2]]; } }
+    for (let i = 0; i < n * 3; i++) { const s = acc[i] / K * N; acc[i] = l2s(clamp((s + Math.sqrt(s + 4) * gauss(R)) / N, 0, 1)); }
+    putRGB(cv, acc, W, H);
+    $('#mb-to', root).textContent = '1/' + TS[g('mb-t')] + ' s'; $('#mb-lo', root).textContent = lv < .5 ? 'candlelight' : lv < 1.5 ? 'living room' : lv < 2.5 ? 'overcast day' : 'full sun';
+    $('#mb-b', root).textContent = (sweep * 180 / Math.PI).toFixed(1) + '° of turn'; $('#mb-n', root).textContent = N < 10 ? N.toFixed(1) : Math.round(N).toLocaleString('en-US'); $('#mb-s', root).textContent = Math.sqrt(N).toFixed(Math.sqrt(N) < 10 ? 1 : 0);
+  }
+  draw();
+};
+
+/* ---------- thermal imaging and false colour ---------- */
+DEMO.beyond = root => {
+  const w = 240, h = 180, n = w * h, T = new Float32Array(n), cv = $('#th-cv', root), LO = 4, HI = 64;
+  const ell = (x, y, cx, cy, rx, ry) => 1 - sstep(.85, 1.1, Math.hypot((x - cx) / rx, (y - cy) / ry));
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) {
+    let t = 20.5 + 1.5 * (1 - y / h);
+    if (x > 14 && x < 70 && y > 18 && y < 92) t = (Math.abs(x - 42) < 2 || Math.abs(y - 55) < 2) ? 14 : 8;       // a cold window
+    if (x > 172 && x < 230 && y > 126 && y < 168) t = 38 + 8 * ((x - 172) % 10 < 6 ? 1 : 0);                      // a radiator
+    t = lerp(t, 29, ell(x, y, 118, 132, 36, 58)); t = lerp(t, 30.5, Math.max(ell(x, y, 82, 122, 9, 36), ell(x, y, 150, 104, 27, 9))); t = lerp(t, 34.5, ell(x, y, 118, 52, 17, 21));
+    t += 7 * Math.exp(-((x - 184) ** 2) / 50 - Math.max(0, 92 - y) / 14) * (y < 94 ? 1 : 0);                      // steam
+    if (x > 175 && x < 193 && y > 92 && y < 114) t = 61;                                                           // a hot cup
+    T[p] = t;
+  }
+  const IRON = [[0, [0, 0, 0]], [.2, [40, 0, 110]], [.45, [190, 20, 110]], [.7, [255, 130, 0]], [.88, [255, 225, 60]], [1, [255, 255, 255]]];
+  const cmap = (v, m) => { v = clamp(v, 0, 1); if (m === 'gray') return [v, v, v]; if (m === 'rain') return [clamp(1.5 - Math.abs(4 * v - 3), 0, 1), clamp(1.5 - Math.abs(4 * v - 2), 0, 1), clamp(1.5 - Math.abs(4 * v - 1), 0, 1)]; let i = 1; while (IRON[i][0] < v) i++; const [a, ca] = IRON[i - 1], [b, cb] = IRON[i], t = (v - a) / (b - a); return [0, 1, 2].map(k => lerp(ca[k], cb[k], t) / 255); };
+  const map = seg($('#th-map', root), draw), g = ui(root, draw), o = new Float32Array(n * 3);
+  function draw() {
+    const m = map(), s = g('th-n'), R = rng(17), bins = new Float32Array(60);
+    for (let p = 0; p < n; p++) { const t = T[p] + s * gauss(R), c = cmap((t - LO) / (HI - LO), m); o[3 * p] = c[0]; o[3 * p + 1] = c[1]; o[3 * p + 2] = c[2]; bins[clamp(Math.floor(t - LO), 0, 59)]++; }
+    putRGB(cv, o, w, h);
+    const P = plot($('#th-hist', root), { w: 460, h: 345, x: [LO, HI], y: [0, 1], xt: [10, 20, 30, 40, 50, 60], xl: 'temperature (°C)', ml: 16, mr: 16, fs: 24 }), mx = Math.max(...bins);
+    bins.forEach((b, i) => { const c = cmap((i + .5) / 60, m), y = P.Y(Math.sqrt(b / mx)); P.c.fillStyle = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; P.c.fillRect(P.X(LO + i), y, P.X(LO + i + 1) - P.X(LO + i) + .5, P.Y(0) - y); });
+    P.c.strokeStyle = css('--ink3'); P.c.lineWidth = 1.5; P.c.strokeRect(P.X(LO), P.Y(1), P.X(HI) - P.X(LO), P.Y(0) - P.Y(1));
+  }
+  draw(); return { redraw: draw };
+};
+
+/* ---------- LiDAR: time the echo ---------- */
+DEMO.lidar = root => {
+  const cv = $('#li-cv', root), c = cv.getContext('2d'), S = 20, sx = 9, sy = 10, R = rng(41);
+  const rects = [[15, 3, 19, 6], [20, 12.5, 24, 16], [16.5, 8.2, 21.5, 10.4], [1.5, 1.5, 4, 3.5]], circ = [[13, 14.5, .8], [5.5, 5.5, 1.2]], SG = [[3, 15.5, 7, 18]];
+  const addRect = ([a, b, d, e]) => SG.push([a, b, d, b], [d, b, d, e], [d, e, a, e], [a, e, a, b]); addRect([.5, .5, 27.5, 18.5]); rects.forEach(addRect);
+  function cast(th) {
+    const dx = Math.cos(th), dy = Math.sin(th); let best = 1e9;
+    for (const [x1, y1, x2, y2] of SG) { const ex = x2 - x1, ey = y2 - y1, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue; const t = ((x1 - sx) * ey - (y1 - sy) * ex) / den, u = ((x1 - sx) * dy - (y1 - sy) * dx) / den; if (t > 0 && u >= 0 && u <= 1 && t < best) best = t; }
+    for (const [cx, cy, r] of circ) { const fx = sx - cx, fy = sy - cy, b = fx * dx + fy * dy, disc = b * b - (fx * fx + fy * fy - r * r); if (disc > 0) { const t = -b - Math.sqrt(disc); if (t > 0 && t < best) best = t; } }
+    return best;
+  }
+  let B = 90, pts = [], at = 0, last = [0, 0];
+  const g = ui(root, id => { if (id !== 'li-w') fill(); draw(); });
+  const fire = i => { const th = i / B * 2 * Math.PI, d = cast(th), m = Math.max(.05, d + g('li-s') / 100 * gauss(R)); pts[i] = [sx + m * Math.cos(th), sy + m * Math.sin(th)]; last = [th, d]; };
+  function fill() { B = Math.round(2 ** g('li-b')); pts = []; for (let i = 0; i < B; i++) fire(i); at = 0; $('#li-bo', root).textContent = B; }
+  function draw() {
+    c.fillStyle = css('--bg'); c.fillRect(0, 0, cv.width, cv.height);
+    if (g('li-w')) { c.fillStyle = css('--soft'); c.strokeStyle = css('--ink3'); c.lineWidth = 2; c.strokeRect(.5 * S, .5 * S, 27 * S, 18 * S); rects.forEach(([a, b, d, e]) => { c.fillRect(a * S, b * S, (d - a) * S, (e - b) * S); c.strokeRect(a * S, b * S, (d - a) * S, (e - b) * S); }); circ.forEach(([x, y, r]) => { c.beginPath(); c.arc(x * S, y * S, r * S, 0, 7); c.fill(); c.stroke(); }); c.beginPath(); c.moveTo(3 * S, 15.5 * S); c.lineTo(7 * S, 18 * S); c.stroke(); }
+    const [th, d] = last; c.strokeStyle = css('--blue'); c.lineWidth = 2; c.beginPath(); c.moveTo(sx * S, sy * S); c.lineTo((sx + d * Math.cos(th)) * S, (sy + d * Math.sin(th)) * S); c.stroke();
+    c.fillStyle = css('--accent'); for (const p of pts) if (p) c.fillRect(p[0] * S - 2, p[1] * S - 2, 4, 4);
+    c.fillStyle = css('--ink'); c.beginPath(); c.arc(sx * S, sy * S, 7, 0, 7); c.fill();
+    $('#li-d', root).textContent = d.toFixed(2) + ' m'; $('#li-t', root).textContent = (2 * d / .2998).toFixed(1) + ' ns';
+  }
+  let acc = 0; const lp = loop(dt => { acc += dt * B / 4; while (acc >= 1) { acc--; fire(at); at = (at + 1) % B; } draw(); }), pb = playButton($('#li-play', root), lp);
+  fill(); draw();
+  return { start: pb.start, stop: pb.stop, redraw: draw };
+};
+
+/* ---------- MRI: the image and its k-space ---------- */
+DEMO.mri = root => {
+  const N = 128, f = phantom(N), Kr = new Float64Array(N * N), Ki = new Float64Array(N * N); f.forEach((v, i) => Kr[i] = v); fft2(Kr, Ki, N, false);
+  let mx = 0; const mag = new Float32Array(N * N); for (let i = 0; i < N * N; i++) mx = Math.max(mx, mag[i] = Math.log(1 + Math.hypot(Kr[i], Ki[i])));
+  const magS = shift2(mag, N), kc = $('#mr-k', root), ic = $('#mr-im', root); let px = 70, py = 60;
+  const mode = seg($('#mr-mask', root), draw), g = ui(root, id => id === 'mr-b' ? lab() : draw());
+  function lab() { const B = g('mr-b'); $('#mr-bo', root).textContent = B.toFixed(1) + ' T → ' + (42.58 * B).toFixed(1) + ' MHz'; }
+  function draw() {
+    const m = mode(), r = g('mr-r'), re = new Float64Array(N * N), im = new Float64Array(N * N), show = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x - 64, dy = y - 64, d = Math.hypot(dx, dy), u = ((y + 64) % N) * N + (x + 64) % N;
+      const keep = m === 'all' || (m === 'low' && d <= r) || (m === 'high' && d > r) || (m === 'one' && ((x === px && y === py) || (dx === 64 - px && dy === 64 - py)));
+      if (keep) { re[u] = Kr[u]; im[u] = Ki[u]; }
+      show[y * N + x] = magS[y * N + x] / mx * (keep || m === 'one' ? 1 : .22);
+    }
+    putGray(kc, show, N, N);
+    if (m === 'one') { const c = kc.getContext('2d'); c.fillStyle = '#ff4d4d'; c.fillRect(px - 1, py - 1, 3, 3); c.fillRect(127 - px, 127 - py, 3, 3); }
+    fft2(re, im, N, true);
+    if (m === 'one') { let a = 1e-12; for (let i = 0; i < N * N; i++) a = Math.max(a, Math.abs(re[i])); putGray(ic, Float32Array.from(re, v => .5 + .5 * v / a), N, N); }
+    else putGray(ic, Float32Array.from(re), N, N, 0, .55);
+  }
+  pointer(kc, (x, y) => { if (mode() === 'one') { px = clamp(Math.floor(x), 1, N - 1); py = clamp(Math.floor(y), 1, N - 1); } else { $('#mr-r', root).value = clamp(Math.round(Math.hypot(x - 64, y - 64)), 1, 64); $('output[for="mr-r"]', root).textContent = $('#mr-r', root).value; } draw(); });
+  lab(); draw();
+};
+
+/* ---------- raster, radial and spiral paths, reconstructed by gridding ---------- */
+DEMO.trajectories = root => {
+  const N = 128, G = 256, KM = 32, kc = $('#tr-k', root), k2 = kc.getContext('2d'), ic = $('#tr-im', root), sinc = v => v ? Math.sin(Math.PI * v) / (Math.PI * v) : 1;
+  let S = null, pend = false;
+  const sched = full => { if (full) S = null; if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; if (!S) build(); draw(); }); };
+  const type = seg($('#tr-t', root), () => sched(1)), g = ui(root, id => sched(id === 'tr-n'));
+  function build() {
+    const t = type(), v = g('tr-n'), n = t === 'raster' ? Math.round(lerp(16, 128, v)) : t === 'radial' ? Math.round(lerp(8, 256, v)) : Math.round(lerp(1, 24, v)), per = t === 'spiral' ? 2400 : 256, M = n * per;
+    S = { t, n, per, kx: new Float32Array(M), ky: new Float32Array(M), re: new Float32Array(M), im: new Float32Array(M), w: new Float32Array(M) };
+    for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < per; i++, q++) {
+      let x, y, w = 1;
+      if (t === 'raster') { x = (i - 128) * .25; y = (j - Math.floor(n / 2)) * 64 / n; }
+      else if (t === 'radial') { const th = Math.PI * j / n, rho = (i - 128) * .25; x = rho * Math.cos(th); y = rho * Math.sin(th); w = Math.max(Math.abs(rho), .06); }
+      else { const tau = (i + .5) / per, th = 2 * Math.PI * (6 * tau + j / n); x = KM * tau * Math.cos(th); y = KM * tau * Math.sin(th); w = tau; }
+      const [a, b] = phantomK(x, y); S.kx[q] = x; S.ky[q] = y; S.re[q] = a; S.im[q] = b; S.w[q] = w;
+    }
+    $('#tr-nl', root).textContent = t === 'raster' ? 'Lines' : t === 'radial' ? 'Spokes' : 'Interleaves'; $('#tr-no', root).textContent = n; $('#tr-ex', root).textContent = n; $('#tr-time', root).textContent = Math.round(n / 128 * 100) + '%';
+  }
+  function draw() {
+    const dc = g('tr-dc'), re = new Float64Array(G * G), im = new Float64Array(G * G), M = S.n * S.per;
+    for (let q = 0; q < M; q++) {                       // gridding: spread each sample onto its four nearest grid points
+      const u = S.kx[q] * 4 + G / 2, v = -S.ky[q] * 4 + G / 2, i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0, ww = dc ? S.w[q] : 1;
+      for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) { const ii = i0 + di, jj = j0 + dj; if (ii < 0 || jj < 0 || ii >= G || jj >= G) continue; const wt = (di ? fu : 1 - fu) * (dj ? fv : 1 - fv) * ww, p = jj * G + ii; re[p] += wt * S.re[q]; im[p] += wt * S.im[q]; }
+    }
+    const r2 = shift2(re, G), i2 = shift2(im, G); fft2(r2, i2, G, true);
+    const o = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = ((y - 64 + G) % G) * G + (x - 64 + G) % G; o[y * N + x] = Math.hypot(r2[p], i2[p]) / (sinc((x - 64) / G) * sinc((y - 64) / G)) ** 2; }
+    const top = Float32Array.from(o).sort()[Math.floor(N * N * .995)] || 1; putGray(ic, o, N, N, 0, top * (dc ? .58 : 1));
+    k2.fillStyle = css('--panel'); k2.fillRect(0, 0, 384, 384); k2.lineWidth = 1;
+    for (let j = S.n - 1; j >= 0; j--) { k2.strokeStyle = css(j ? '--ink3' : '--accent'); k2.lineWidth = j ? .8 : 2.5; k2.beginPath(); const st = S.t === 'spiral' ? 12 : 255; for (let i = 0; i < S.per; i += st) k2.lineTo(192 + S.kx[j * S.per + i] * 6, 192 - S.ky[j * S.per + i] * 6); k2.stroke(); }
+  }
+  build(); draw();
+  return { redraw: draw };
+};
+
+/* ---------- skipping k-space lines, and unfolding with several coils ---------- */
+function solve(H, b, n) {                               // small linear system, Gaussian elimination with pivoting
+  for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(H[r][i]) > Math.abs(H[p][i])) p = r; [H[i], H[p]] = [H[p], H[i]]; [b[i], b[p]] = [b[p], b[i]];
+    for (let r = i + 1; r < n; r++) { const f = H[r][i] / H[i][i]; for (let k = i; k < n; k++) H[r][k] -= f * H[i][k]; b[r] -= f * b[i]; } }
+  for (let i = n - 1; i >= 0; i--) { for (let k = i + 1; k < n; k++) b[i] -= H[i][k] * b[k]; b[i] /= H[i][i]; }
+  return b;
+}
+DEMO['fast-mri'] = root => {
+  const N = 128, m = phantom(N), RS = [1, 2, 4, 8], C = 8, Kr = new Float64Array(N * N), Ki = new Float64Array(N * N); m.forEach((v, i) => Kr[i] = v); fft2(Kr, Ki, N, false);
+  let mx = 0; const mag = new Float32Array(N * N); for (let i = 0; i < N * N; i++) mx = Math.max(mx, mag[i] = Math.log(1 + Math.hypot(Kr[i], Ki[i]))); const magS = shift2(mag, N);
+  const sens = []; for (let c = 0; c < C; c++) { const a = 2 * Math.PI * (c + .5) / C, cx = 1.5 * Math.cos(a), cy = 1.5 * Math.sin(a), s = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) s[y * N + x] = Math.exp(-(((x + .5) / N * 2 - 1 - cx) ** 2 + (1 - (y + .5) / N * 2 - cy) ** 2) / 2.42); sens.push(s); }
+  const order = [...Array(N).keys()].filter(y => y < 60 || y > 67), R0 = rng(77); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(R0() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const pat = seg($('#fm-p', root), draw), g = ui(root, draw);
+  function draw() {
+    const R = RS[g('fm-r')], p = pat(), sig = g('fm-n'), keep = new Uint8Array(N), Rn = rng(5), L = N / R;
+    if (p === 'reg') for (let y = 0; y < N; y++) keep[y] = (y - 64) % R === 0 ? 1 : 0;
+    else if (p === 'low') for (let y = 0; y < N; y++) keep[y] = y >= 64 - L / 2 && y < 64 + L / 2 ? 1 : 0;
+    else { for (let y = 60; y < 68; y++) keep[y] = 1; order.slice(0, Math.max(0, L - 8)).forEach(y => keep[y] = 1); }
+    putGray($('#fm-k', root), magS.map((v, i) => v / mx * (keep[Math.floor(i / N)] ? 1 : .1)), N, N);
+    const re = new Float64Array(N * N), im = new Float64Array(N * N);
+    for (let y = 0; y < N; y++) if (keep[y]) { const u = ((y + 64) % N) * N; for (let x = 0; x < N; x++) { re[u + x] = Kr[u + x]; im[u + x] = Ki[u + x]; } }
+    fft2(re, im, N, true); const zf = new Float32Array(N * N); for (let i = 0; i < N * N; i++) zf[i] = Math.hypot(re[i] + sig * gauss(Rn), im[i]);
+    putGray($('#fm-zf', root), zf, N, N, 0, .55 / (p === 'reg' ? R : 1));
+    const out = new Float32Array(N * N);
+    if (p === 'reg') {
+      const A = sens.map(s => { const a = new Float32Array(L * N); for (let y = 0; y < L; y++) for (let x = 0; x < N; x++) { let v = 0; for (let r = 0; r < R; r++) v += s[(y + r * L) * N + x] * m[(y + r * L) * N + x]; a[y * N + x] = v + sig * gauss(Rn); } return a; });
+      for (let y = 0; y < L; y++) for (let x = 0; x < N; x++) {
+        const H = Array.from({ length: R }, () => new Float64Array(R)), b = new Float64Array(R);
+        for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) { const sr = sens[c][(y + r * L) * N + x]; b[r] += sr * A[c][y * N + x]; for (let q = 0; q < R; q++) H[r][q] += sr * sens[c][(y + q * L) * N + x]; }
+        for (let r = 0; r < R; r++) H[r][r] += 1e-7; solve(H, b, R); for (let r = 0; r < R; r++) out[(y + r * L) * N + x] = b[r];
+      }
+      putGray($('#fm-se', root), out, N, N, 0, .55); $('#fm-cap', root).textContent = R === 1 ? 'eight coils combined' : 'eight coils, unfolded';
+    } else { for (let i = 0; i < N * N; i++) out[i] = 4 * Math.abs(zf[i] - m[i]); putGray($('#fm-se', root), out, N, N, 0, .55); $('#fm-cap', root).textContent = 'error of the middle image × 4'; }
+    $('#fm-ro', root).textContent = R === 1 ? '1 (full scan)' : R + ' (' + (100 / R) + '% of the lines)';
+  }
+  draw();
+};
+
+/* ---------- the diffraction limit ---------- */
+DEMO.diffraction = root => {
+  const n = 200, FOV = 1600, cv = $('#di-cv', root), o = new Float32Array(n * n * 3), g = ui(root, draw);
+  function draw() {
+    const s = g('di-s'), l = g('di-l'), na = g('di-na'), k = 2 * Math.PI * na / l, d = l / (2 * na), col = wl2rgb(l), A = r => jinc(k * r) ** 2;
+    for (let y = 0, p = 0; y < n; y++) for (let x = 0; x < n; x++, p++) { const X = (x + .5 - n / 2) * FOV / n, Y = (y + .5 - n / 2) * FOV / n, v = Math.min(1, (A(Math.hypot(X - s / 2, Y)) + A(Math.hypot(X + s / 2, Y))) ** .6); for (let q = 0; q < 3; q++) o[3 * p + q] = v * lerp(col[q], 1, v * .4); }
+    putRGB(cv, o, n, n);
+    const a = [], b1 = [], b2 = []; let pk = 0; for (let X = -800; X <= 800; X += 4) { const i1 = A(Math.abs(X - s / 2)), i2 = A(Math.abs(X + s / 2)); a.push([X, i1 + i2]); b1.push([X, i1]); b2.push([X, i2]); pk = Math.max(pk, i1 + i2); }
+    plot($('#di-plot', root), { w: 700, h: 500, x: [-800, 800], y: [0, Math.max(1, pk) * 1.06], xt: [-800, -400, 0, 400, 800], xl: 'position (nm)', yl: 'brightness', ml: 50, fs: 26, series: [{ d: b1, c: '--ink3', w: 2.5, dash: [9, 7] }, { d: b2, c: '--ink3', w: 2.5, dash: [9, 7] }, { d: a, c: '--accent', w: 5 }] });
+    $('#di-d', root).textContent = Math.round(d) + ' nm'; $('#di-v', root).innerHTML = 2 * A(s / 2) < pk * .985 ? '<b>Two points resolved</b>' : '<b>Merged into one</b>';
+  }
+  draw(); return { redraw: draw };
+};
+
+/* ---------- localization microscopy ---------- */
+DEMO.storm = root => {
+  const n = 200, SG = 10, mol = [], R = rng(63), fr = $('#st-frame', root), sr = $('#st-sr', root).getContext('2d'), g = ui(root, lab);
+  for (let x = 10; x <= 190; x += 1.1) mol.push([x, 48 + 24 * Math.sin(x / 26)]);
+  for (let x = 22; x <= 180; x += 1.1) { mol.push([x, 118 + .22 * (x - 100)]); mol.push([x, 126 + .22 * (x - 100)]); }
+  for (let y = 96; y <= 192; y += 1.1) mol.push([62 + 13 * Math.sin(y / 18), y]);
+  for (let a = 0; a < 6.28; a += .16) mol.push([152 + 6.5 * Math.cos(a), 54 + 6.5 * Math.sin(a)]);
+  const dens = new Float32Array(n * n); mol.forEach(([x, y]) => dens[Math.round(y) * n + Math.round(x)]++);
+  const wide = gblur(dens, n, n, SG), wm = Math.max(...wide), green = (cv, a, s) => { const o = new Float32Array(n * n * 3); for (let p = 0; p < n * n; p++) { const v = clamp(a[p] * s, 0, 1); o[3 * p] = .15 * v; o[3 * p + 1] = v; o[3 * p + 2] = .35 * v; } putRGB(cv, o, n, n); };
+  green($('#st-wide', root), wide, 1 / wm);
+  let frames = 0, locs = 0; const F = new Float32Array(n * n);
+  function lab() { const N = 10 ** g('st-ph'); $('#st-pho', root).textContent = Math.round(N); $('#st-pr', root).textContent = (100 / Math.sqrt(N)).toFixed(1) + ' nm'; }
+  function step(show) {
+    const N = 10 ** g('st-ph'), k = Math.max(1, poisson(R, 6)); if (show) F.fill(0);
+    for (let i = 0; i < k; i++) {
+      const [x, y] = mol[Math.floor(R() * mol.length)], pr = SG / Math.sqrt(N), ex = x + pr * gauss(R), ey = y + pr * gauss(R);
+      sr.fillRect(2 * ex - .8, 2 * ey - .8, 1.6, 1.6); locs++;
+      if (show) for (let j = Math.max(0, Math.round(y) - 28); j < Math.min(n, Math.round(y) + 29); j++) for (let q = Math.max(0, Math.round(x) - 28); q < Math.min(n, Math.round(x) + 29); q++) F[j * n + q] += Math.exp(-((q - x) ** 2 + (j - y) ** 2) / (2 * SG * SG));
+    }
+    frames++;
+    if (show) { const nz = 1.4 / Math.sqrt(N); for (let p = 0; p < n * n; p++) F[p] = Math.max(0, F[p] + nz * Math.sqrt(F[p] + .15) * gauss(R)); green(fr, F, .85); $('#st-nf', root).textContent = frames.toLocaleString('en-US'); $('#st-nl', root).textContent = locs.toLocaleString('en-US'); }
+  }
+  function reset() { sr.fillStyle = '#000'; sr.fillRect(0, 0, 400, 400); sr.fillStyle = 'rgba(120,255,170,.8)'; frames = locs = 0; for (let i = 0; i < 150; i++) step(false); step(true); }
+  const lp = loop(() => { step(false); step(false); step(true); }), pb = playButton($('#st-play', root), lp);
+  $('#st-reset', root).addEventListener('click', reset); lab(); reset();
+  return { start: pb.start, stop: pb.stop };
+};
+
+/* ---------- computed tomography ---------- */
+DEMO.ct = root => {
+  const N = 128, NA = 180, f = phantom(N), sino = new Float32Array(NA * N), filt = new Float32Array(NA * N), sc = $('#ct-sino', root), rc = $('#ct-rec', root), cs = [], sn = [];
+  const samp = (x, y) => { const u = (x + 1) / 2 * N - .5, v = (1 - y) / 2 * N - .5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return 0; const a = u - i, b = v - j, p = j * N + i; return f[p] * (1 - a) * (1 - b) + f[p + 1] * a * (1 - b) + f[p + N] * (1 - a) * b + f[p + N + 1] * a * b; };
+  for (let a = 0; a < NA; a++) { cs.push(Math.cos(a * Math.PI / NA)); sn.push(Math.sin(a * Math.PI / NA)); }
+  for (let a = 0; a < NA; a++) for (let i = 0; i < N; i++) { const s = (i + .5) / N * 2 - 1; let acc = 0; for (let j = 0; j < N; j++) { const t = (j + .5) / N * 2 - 1; acc += samp(s * cs[a] - t * sn[a], s * sn[a] + t * cs[a]); } sino[a * N + i] = acc * 2 / N; }
+  const re = new Float64Array(256), im = new Float64Array(256);
+  for (let a = 0; a < NA; a++) { re.fill(0); im.fill(0); for (let i = 0; i < N; i++) re[i] = sino[a * N + i]; fft(re, im, false); for (let k = 0; k < 256; k++) { const w = Math.min(k, 256 - k) / 128, hh = w * (.5 + .5 * Math.cos(Math.PI * w)); re[k] *= hh; im[k] *= hh; } fft(re, im, true); for (let i = 0; i < N; i++) filt[a * N + i] = re[i]; }
+  const smax = Math.max(...sino);
+  function recon(nv, useF) {
+    const src = useF ? filt : sino, o = new Float32Array(N * N);
+    for (let k = 0; k < nv; k++) { const a = Math.floor(k * NA / nv), c = cs[a], s = sn[a], row = a * N; for (let y = 0; y < N; y++) { const Y = 1 - (y + .5) / N * 2; for (let x = 0; x < N; x++) { const u = (((x + .5) / N * 2 - 1) * c + Y * s + 1) / 2 * N - .5, i = Math.floor(u); if (i < 0 || i >= N - 1) continue; const fr = u - i; o[y * N + x] += src[row + i] * (1 - fr) + src[row + i + 1] * fr; } } }
+    return o;
+  }
+  const full = recon(NA, true); let num = 0, den = 0; for (let i = 0; i < N * N; i++) { num += full[i] * f[i]; den += full[i] * full[i]; } const scale = num / den;
+  const mode = seg($('#ct-f', root), draw), g = ui(root, draw);
+  function draw() {
+    const nv = g('ct-n'), fb = mode() === 'fbp', o = recon(nv, fb), used = new Uint8Array(NA); for (let k = 0; k < nv; k++) used[Math.floor(k * NA / nv)] = 1;
+    if (fb) putGray(rc, o, N, N, 0, .55 / (scale * NA / nv)); else putGray(rc, o, N, N, 0, Math.max(...o));
+    putGray(sc, sino.map((v, i) => v / smax * (used[Math.floor(i / N)] ? 1 : .22)), N, NA);
+  }
+  let acc = 1; const lp = loop(dt => { acc += dt * 36; const e = $('#ct-n', root); e.value = Math.min(180, Math.floor(acc)); $('output[for="ct-n"]', root).textContent = e.value; draw(); if (acc >= 180) lp.stop(); });
+  $('#ct-anim', root).addEventListener('click', () => { acc = 1; lp.start(); });
+  draw();
+  return { stop: () => lp.stop() };
+};
+
+/* ---------- a sensor that reads one row at a time ---------- */
+DEMO['motion-aids'] = root => {
+  const n = 300, cv = $('#ma-cv', root), o = new Float32Array(n * n * 3), mode = seg($('#ma-mode', root), draw), g = ui(root, draw);
+  function draw() {
+    const turns = g('ma-w'), roll = mode() === 'roll';
+    for (let y = 0, p = 0; y < n; y++) { const ph = .5 + (roll ? 2 * Math.PI * turns * y / n : 0), sky = [lerp(.42, .86, y / n), lerp(.66, .92, y / n), lerp(.93, .98, y / n)];
+      for (let x = 0; x < n; x++, p++) { const X = x - 150, Y = y - 150, rho = Math.hypot(X, Y), phi = Math.atan2(Y, X) - ph; let cov = 0;
+        if (rho < 138) { let dm = 9; for (let b = 0; b < 3; b++) { const d = phi - 2 * Math.PI * b / 3; dm = Math.min(dm, Math.abs(Math.atan2(Math.sin(d), Math.cos(d)))); } cov = sstep(1, -1, dm * rho - (4 + 25 * Math.sin(Math.PI * Math.min(1, rho / 138)) ** .8)); }
+        const hub = sstep(17, 15, rho);
+        for (let k = 0; k < 3; k++) o[3 * p + k] = lerp(lerp(sky[k], [.15, .16, .2][k], cov), [.82, .18, .2][k], hub); } }
+    putRGB(cv, o, n, n);
+  }
+  draw();
+};
+
+/* ---------- which challenge used which trade-off ---------- */
+DEMO.tradeoffs = root => {
+  const cards = $$('#to-cards .card', root), k = seg($('#to-seg', root), draw);
+  function draw() { const v = k(); cards.forEach(c => { const on = c.dataset.k.split(' ').includes(v), p = $('p', c); c.classList.toggle('on', on); c.classList.toggle('off', !on); p.textContent = on ? p.dataset[v] : ''; }); }
+  draw();
+};
+
+Deck.init(LINKS);
+</script>
+</body>
+</html>
